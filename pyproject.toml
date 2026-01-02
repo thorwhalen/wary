@@ -1,7 +1,5 @@
 [build-system]
-requires = [
-    "hatchling",
-]
+requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
@@ -11,17 +9,15 @@ description = "Dependency Monitoring"
 readme = "README.md"
 requires-python = ">=3.10"
 keywords = []
-authors = [
-    { name = "Thor Whalen" },
-]
+authors = [{ name = "Thor Whalen" }]
 dependencies = [
-    "dol>=0.2.51",        # Data access patterns
-    "i2>=0.1.30",         # Utilities
-    "requests>=2.31.0",   # HTTP requests
-    "pyyaml>=6.0",        # Config files
-    "click>=8.1.0",       # CLI
-    "packaging>=23.0",    # Version parsing
-    "appdirs>=1.4.4",     # Standard directories
+    "dol>=0.2.51",      # Data access patterns
+    "i2>=0.1.30",       # Utilities
+    "requests>=2.31.0", # HTTP requests
+    "pyyaml>=6.0",      # Config files
+    "click>=8.1.0",     # CLI
+    "packaging>=23.0",  # Version parsing
+    "appdirs>=1.4.4",   # Standard directories
 ]
 
 [project.license]
@@ -33,27 +29,20 @@ Repository = "https://github.com/thorwhalen/wary"
 Documentation = "https://thorwhalen.github.io/wary"
 
 [project.optional-dependencies]
-dev = [
-    "pytest>=7.0",
-    "pytest-cov>=4.0",
-    "ruff>=0.1.0",
-]
-docs = [
-    "sphinx>=6.0",
-    "sphinx-rtd-theme>=1.0",
-]
+dev = ["pytest>=7.0", "pytest-cov>=4.0", "ruff>=0.1.0"]
+docs = ["sphinx>=6.0", "sphinx-rtd-theme>=1.0"]
 api = [
-    "flask>=2.3.0",       # Web framework for API
-    "werkzeug>=2.3.0",    # WSGI utilities
+    "flask>=2.3.0",    # Web framework for API
+    "werkzeug>=2.3.0", # WSGI utilities
 ]
 ui = [
-    "flask>=2.3.0",       # Web framework for UI
+    "flask>=2.3.0", # Web framework for UI
 ]
 server = [
     "flask>=2.3.0",
     "werkzeug>=2.3.0",
-    "gunicorn>=21.0.0",   # Production WSGI server
-    "psycopg2-binary>=2.9.0",  # PostgreSQL adapter
+    "gunicorn>=21.0.0",       # Production WSGI server
+    "psycopg2-binary>=2.9.0", # PostgreSQL adapter
 ]
 all = [
     "flask>=2.3.0",
@@ -77,38 +66,21 @@ exclude = [
 ]
 
 [tool.ruff.lint]
-select = [
-    "D100",
-]
-ignore = [
-    "D203",
-    "E501",
-    "B905",
-]
+select = ["D100"]
+ignore = ["D203", "E501", "B905"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = [
-    "D",
-]
-"examples/*" = [
-    "D",
-]
-"scrap/*" = [
-    "D",
-]
+"**/tests/*" = ["D"]
+"**/examples/*" = ["D"]
+"**/scrap/*" = ["D"]
 
 [tool.pytest.ini_options]
 minversion = "6.0"
-testpaths = [
-    "tests",
-]
-doctest_optionflags = [
-    "NORMALIZE_WHITESPACE",
-    "ELLIPSIS",
-]
+testpaths = ["tests"]
+doctest_optionflags = ["NORMALIZE_WHITESPACE", "ELLIPSIS"]
 
 [tool.wads.ci]
 project_name = ""
@@ -135,24 +107,12 @@ enabled = false
 enabled = false
 
 [tool.wads.ci.testing]
-python_versions = [
-    "3.10",
-    "3.12",
-]
-pytest_args = [
-    "-v",
-    "--tb=short",
-]
+python_versions = ["3.10", "3.12"]
+pytest_args = ["-v", "--tb=short"]
 coverage_enabled = true
 coverage_threshold = 0
-coverage_report_format = [
-    "term",
-    "xml",
-]
-exclude_paths = [
-    "examples",
-    "scrap",
-]
+coverage_report_format = ["term", "xml"]
+exclude_paths = ["examples", "scrap"]
 test_on_windows = true
 
 [tool.wads.ci.build]
@@ -165,11 +125,7 @@ enabled = true
 [tool.wads.ci.docs]
 enabled = true
 builder = "epythet"
-ignore_paths = [
-    "tests/",
-    "scrap/",
-    "examples/",
-]
+ignore_paths = ["tests/", "scrap/", "examples/"]
 
 [project.scripts]
 wary = "wary.cli:cli"
