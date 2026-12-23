@@ -34,19 +34,22 @@ pip install uf
 ```python
 from uf import mk_rjsf_app
 
+
 def add(x: int, y: int) -> int:
     """Add two numbers"""
     return x + y
+
 
 def greet(name: str) -> str:
     """Greet a person"""
     return f"Hello, {name}!"
 
+
 # Create the app
 app = mk_rjsf_app([add, greet])
 
 # Run it (for Bottle apps)
-app.run(host='localhost', port=8080)
+app.run(host="localhost", port=8080)
 ```
 
 Then open http://localhost:8080 in your browser!
@@ -80,9 +83,11 @@ The result: A complete web UI with zero boilerplate!
 ```python
 from uf import mk_rjsf_app
 
+
 def multiply(x: float, y: float) -> float:
     """Multiply two numbers"""
     return x * y
+
 
 app = mk_rjsf_app([multiply], page_title="Calculator")
 ```
@@ -94,6 +99,7 @@ For more control, use the `UfApp` class:
 ```python
 from uf import UfApp
 
+
 def fibonacci(n: int) -> list:
     """Generate Fibonacci sequence"""
     if n <= 0:
@@ -103,23 +109,24 @@ def fibonacci(n: int) -> list:
 
     fib = [0, 1]
     for i in range(2, n):
-        fib.append(fib[i-1] + fib[i-2])
+        fib.append(fib[i - 1] + fib[i - 2])
     return fib
+
 
 # Create app
 uf_app = UfApp([fibonacci])
 
 # Call functions programmatically
-result = uf_app.call('fibonacci', n=10)
+result = uf_app.call("fibonacci", n=10)
 
 # Access specs
-spec = uf_app.get_spec('fibonacci')
+spec = uf_app.get_spec("fibonacci")
 
 # List available functions
 functions = uf_app.list_functions()
 
 # Run the server
-uf_app.run(host='localhost', port=8080)
+uf_app.run(host="localhost", port=8080)
 ```
 
 ## UI Decorators
@@ -131,6 +138,7 @@ Add rich metadata to your functions using decorators:
 ```python
 from uf import ui_config, RjsfFieldConfig, get_field_config
 
+
 @ui_config(
     title="User Registration",
     description="Create a new user account",
@@ -138,19 +146,20 @@ from uf import ui_config, RjsfFieldConfig, get_field_config
     icon="user-plus",
     order=1,
     fields={
-        'email': get_field_config('email'),
-        'bio': get_field_config('multiline_text'),
-    }
+        "email": get_field_config("email"),
+        "bio": get_field_config("multiline_text"),
+    },
 )
-def register_user(email: str, name: str, bio: str = ''):
+def register_user(email: str, name: str, bio: str = ""):
     """Register a new user."""
-    return {'email': email, 'name': name, 'bio': bio}
+    return {"email": email, "name": name, "bio": bio}
 ```
 
 ### `@group` - Simple Grouping
 
 ```python
 from uf import group
+
 
 @group("Admin")
 def delete_user(user_id: int):
@@ -163,9 +172,10 @@ def delete_user(user_id: int):
 ```python
 from uf import field_config, get_field_config
 
+
 @field_config(
-    email=get_field_config('email'),
-    message=get_field_config('multiline_text'),
+    email=get_field_config("email"),
+    message=get_field_config("multiline_text"),
 )
 def send_message(email: str, message: str):
     """Send a message to a user."""
@@ -176,6 +186,7 @@ def send_message(email: str, message: str):
 
 ```python
 from uf import hidden
+
 
 @hidden
 def internal_function():
@@ -188,6 +199,7 @@ def internal_function():
 ```python
 from uf import with_example
 
+
 @with_example(x=10, y=20)
 def add(x: int, y: int) -> int:
     """Add two numbers."""
@@ -199,13 +211,16 @@ def add(x: int, y: int) -> int:
 ```python
 from uf import deprecated, requires_auth, rate_limit
 
+
 @deprecated("Use new_function instead")
 def old_function():
     pass
 
-@requires_auth(roles=['admin'], permissions=['user:delete'])
+
+@requires_auth(roles=["admin"], permissions=["user:delete"])
 def delete_user(user_id: int):
     pass
+
 
 @rate_limit(calls=10, period=60)  # 10 calls per minute
 def send_email(to: str, subject: str):
@@ -220,15 +235,15 @@ def send_email(to: str, subject: str):
 from uf import get_field_config
 
 # Available configurations:
-email_config = get_field_config('email')
-password_config = get_field_config('password')
-url_config = get_field_config('url')
-multiline_config = get_field_config('multiline_text')
-long_text_config = get_field_config('long_text')
-date_config = get_field_config('date')
-datetime_config = get_field_config('datetime')
-color_config = get_field_config('color')
-file_config = get_field_config('file')
+email_config = get_field_config("email")
+password_config = get_field_config("password")
+url_config = get_field_config("url")
+multiline_config = get_field_config("multiline_text")
+long_text_config = get_field_config("long_text")
+date_config = get_field_config("date")
+datetime_config = get_field_config("datetime")
+color_config = get_field_config("color")
+file_config = get_field_config("file")
 ```
 
 ### Custom Field Configuration
@@ -237,11 +252,12 @@ file_config = get_field_config('file')
 from uf import RjsfFieldConfig
 
 custom_field = RjsfFieldConfig(
-    widget='select',
-    enum=['option1', 'option2', 'option3'],
-    placeholder='Choose an option',
-    description='Please select one option',
+    widget="select",
+    enum=["option1", "option2", "option3"],
+    placeholder="Choose an option",
+    description="Please select one option",
 )
+
 
 @field_config(status=custom_field)
 def update_status(status: str):
@@ -254,10 +270,10 @@ def update_status(status: str):
 from uf import RjsfConfigBuilder, RjsfFieldConfig
 
 builder = RjsfConfigBuilder()
-builder.field('name', RjsfFieldConfig(placeholder='Enter name'))
-builder.field('email', RjsfFieldConfig(format='email'))
-builder.order(['name', 'email', 'phone'])
-builder.class_names('custom-form')
+builder.field("name", RjsfFieldConfig(placeholder="Enter name"))
+builder.field("email", RjsfFieldConfig(format="email"))
+builder.order(["name", "email", "phone"])
+builder.class_names("custom-form")
 
 spec = builder.build(base_schema)
 ```
@@ -296,8 +312,7 @@ from uf import auto_group_by_prefix
 # Functions named user_create, user_delete, report_generate, etc.
 # will be automatically grouped into "User", "Report", etc.
 organizer = auto_group_by_prefix(
-    [user_create, user_delete, report_generate],
-    separator="_"
+    [user_create, user_delete, report_generate], separator="_"
 )
 ```
 
@@ -314,8 +329,10 @@ organizer = auto_group_by_module([func1, func2, func3])
 ```python
 from uf import auto_group_by_tag
 
+
 def my_function():
     pass
+
 
 my_function.__uf_group__ = "Admin"
 
@@ -334,20 +351,10 @@ from pathlib import Path
 from decimal import Decimal
 
 # Register Path type
-register_type(
-    Path,
-    to_json=str,
-    from_json=Path,
-    json_schema_type='string'
-)
+register_type(Path, to_json=str, from_json=Path, json_schema_type="string")
 
 # Register Decimal type
-register_type(
-    Decimal,
-    to_json=float,
-    from_json=Decimal,
-    json_schema_type='number'
-)
+register_type(Decimal, to_json=float, from_json=Decimal, json_schema_type="number")
 ```
 
 ### Using a Custom Registry
@@ -361,19 +368,15 @@ registry.register_type(
     MyCustomType,
     to_json=lambda x: x.to_dict(),
     from_json=MyCustomType.from_dict,
-    ui_widget='textarea',
-    json_schema_type='object'
+    ui_widget="textarea",
+    json_schema_type="object",
 )
 
 # Use with mk_rjsf_app
 input_trans = registry.mk_input_trans_for_funcs([my_func])
 output_trans = registry.mk_output_trans()
 
-app = mk_rjsf_app(
-    [my_func],
-    input_trans=input_trans,
-    output_trans=output_trans
-)
+app = mk_rjsf_app([my_func], input_trans=input_trans, output_trans=output_trans)
 ```
 
 ### Pre-registered Types
@@ -395,15 +398,16 @@ Create dynamic forms where fields show/hide based on other field values:
 ```python
 from uf import FieldDependency, DependencyAction, with_dependencies
 
+
 @with_dependencies(
     FieldDependency(
-        source_field='reason',
-        target_field='other_reason',
-        condition=lambda v: v == 'other',
+        source_field="reason",
+        target_field="other_reason",
+        condition=lambda v: v == "other",
         action=DependencyAction.SHOW,
     )
 )
-def submit_feedback(reason: str, other_reason: str = ''):
+def submit_feedback(reason: str, other_reason: str = ""):
     """Submit feedback with conditional 'other' field."""
     pass
 ```
@@ -414,9 +418,9 @@ def submit_feedback(reason: str, other_reason: str = ''):
 from uf import DependencyBuilder
 
 builder = DependencyBuilder()
-builder.when('age').greater_than(18).enable('alcohol_consent')
-builder.when('country').equals('US').show('state')
-builder.when('priority').in_list(['high', 'urgent']).require('manager_approval')
+builder.when("age").greater_than(18).enable("alcohol_consent")
+builder.when("country").equals("US").show("state")
+builder.when("priority").in_list(["high", "urgent"]).require("manager_approval")
 
 dependencies = builder.build()
 ```
@@ -445,12 +449,12 @@ client = UfTestClient(app)
 functions = client.list_functions()
 
 # Get spec
-spec = client.get_spec('my_function')
+spec = client.get_spec("my_function")
 
 # Call function
-result = client.call_function('my_function', {'x': 10, 'y': 20})
-assert result['success']
-assert result['result'] == 30
+result = client.call_function("my_function", {"x": 10, "y": 20})
+assert result["success"]
+assert result["result"] == 30
 ```
 
 ### Test Context Manager
@@ -459,7 +463,7 @@ assert result['result'] == 30
 from uf import UfAppTester
 
 with UfAppTester(app) as tester:
-    result = tester.submit_form('add', {'x': 10, 'y': 20})
+    result = tester.submit_form("add", {"x": 10, "y": 20})
     tester.assert_success(result)
     tester.assert_result_equals(result, 30)
 ```
@@ -469,18 +473,16 @@ with UfAppTester(app) as tester:
 ```python
 from uf import test_ui_function
 
+
 def add(x: int, y: int) -> int:
     return x + y
 
+
 # Test with expected output
-test_ui_function(add, {'x': 10, 'y': 20}, expected_output=30)
+test_ui_function(add, {"x": 10, "y": 20}, expected_output=30)
 
 # Test with expected exception
-test_ui_function(
-    divide,
-    {'x': 10, 'y': 0},
-    expected_exception=ZeroDivisionError
-)
+test_ui_function(divide, {"x": 10, "y": 0}, expected_exception=ZeroDivisionError)
 ```
 
 ### Form Data Builder
@@ -490,9 +492,9 @@ from uf import FormDataBuilder
 
 form_data = (
     FormDataBuilder()
-    .field('name', 'John Doe')
-    .field('email', 'john@example.com')
-    .fields(age=30, city='NYC')
+    .field("name", "John Doe")
+    .field("email", "john@example.com")
+    .fields(age=30, city="NYC")
     .build()
 )
 ```
@@ -507,12 +509,12 @@ from uf import (
     assert_field_required,
 )
 
-spec = app.function_specs['my_function']
+spec = app.function_specs["my_function"]
 
 assert_valid_rjsf_spec(spec)
-assert_has_field(spec, 'email')
-assert_field_type(spec, 'age', 'integer')
-assert_field_required(spec, 'name')
+assert_has_field(spec, "email")
+assert_field_type(spec, "age", "integer")
+assert_field_required(spec, "name")
 ```
 
 ## Customization
@@ -934,11 +936,10 @@ def is_even(number: int) -> bool:
     return number % 2 == 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     # Create the web app with all our functions
     app = mk_rjsf_app(
-        [add, multiply, greet, is_even],
-        page_title="Basic Math & Text Functions"
+        [add, multiply, greet, is_even], page_title="Basic Math & Text Functions"
     )
 
     # Run the server
@@ -946,8 +947,8 @@ if __name__ == '__main__':
     print("Press Ctrl+C to stop")
 
     # For bottle apps, we can call run() directly
-    if hasattr(app, 'run'):
-        app.run(host='localhost', port=8080, debug=True)
+    if hasattr(app, "run"):
+        app.run(host="localhost", port=8080, debug=True)
     else:
         # For FastAPI apps
         print("For FastAPI apps, run:")
@@ -999,6 +1000,7 @@ from uf import (
 # User Management Functions (Admin Group)
 # =============================================================================
 
+
 @ui_config(
     title="Create New User",
     description="Register a new user in the system",
@@ -1007,14 +1009,14 @@ from uf import (
     order=1,
 )
 @field_config(
-    email=get_field_config('email'),
-    bio=get_field_config('multiline_text'),
+    email=get_field_config("email"),
+    bio=get_field_config("multiline_text"),
 )
 @with_example(
     name="John Doe",
     email="john@example.com",
     age=30,
-    bio="Software developer with 10 years of experience"
+    bio="Software developer with 10 years of experience",
 )
 def create_user(
     name: str,
@@ -1068,6 +1070,7 @@ def delete_user(user_id: int) -> dict:
 # Reporting Functions (Reports Group)
 # =============================================================================
 
+
 @ui_config(
     title="Generate Report",
     group="Reports",
@@ -1076,19 +1079,19 @@ def delete_user(user_id: int) -> dict:
 )
 @field_config(
     report_type=RjsfFieldConfig(
-        widget='select',
-        enum=['daily', 'weekly', 'monthly', 'yearly'],
+        widget="select",
+        enum=["daily", "weekly", "monthly", "yearly"],
     ),
     format=RjsfFieldConfig(
-        widget='radio',
-        enum=['pdf', 'csv', 'excel'],
+        widget="radio",
+        enum=["pdf", "csv", "excel"],
     ),
-    start_date=get_field_config('date'),
-    end_date=get_field_config('date'),
+    start_date=get_field_config("date"),
+    end_date=get_field_config("date"),
 )
 def generate_report(
     report_type: str,
-    format: str = 'pdf',
+    format: str = "pdf",
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
 ) -> dict:
@@ -1139,25 +1142,26 @@ def export_data(
 # Communication Functions (Communication Group)
 # =============================================================================
 
+
 @ui_config(
     title="Send Email",
     group="Communication",
     icon="mail",
 )
 @field_config(
-    to_email=get_field_config('email'),
+    to_email=get_field_config("email"),
     subject=RjsfFieldConfig(placeholder="Enter email subject"),
-    body=get_field_config('long_text'),
+    body=get_field_config("long_text"),
     priority=RjsfFieldConfig(
-        widget='select',
-        enum=['low', 'normal', 'high', 'urgent'],
+        widget="select",
+        enum=["low", "normal", "high", "urgent"],
     ),
 )
 @with_dependencies(
     FieldDependency(
-        source_field='priority',
-        target_field='send_immediately',
-        condition=lambda v: v in ['high', 'urgent'],
+        source_field="priority",
+        target_field="send_immediately",
+        condition=lambda v: v in ["high", "urgent"],
         action=DependencyAction.SHOW,
     )
 )
@@ -1165,7 +1169,7 @@ def send_email(
     to_email: str,
     subject: str,
     body: str,
-    priority: str = 'normal',
+    priority: str = "normal",
     send_immediately: bool = False,
 ) -> dict:
     """Send an email message.
@@ -1218,11 +1222,11 @@ def send_notification(
     """
     channels = []
     if send_email:
-        channels.append('email')
+        channels.append("email")
     if send_sms:
-        channels.append('sms')
+        channels.append("sms")
     if send_push:
-        channels.append('push')
+        channels.append("push")
 
     return {
         "recipient": recipient,
@@ -1235,6 +1239,7 @@ def send_notification(
 # =============================================================================
 # Utility Functions (Ungrouped)
 # =============================================================================
+
 
 def calculate_statistics(numbers: list[float]) -> dict:
     """Calculate basic statistics for a list of numbers.
@@ -1261,7 +1266,7 @@ def calculate_statistics(numbers: list[float]) -> dict:
 # Main Application Setup
 # =============================================================================
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     # Create function groups
     admin_group = FunctionGroup(
         name="Admin",
@@ -1382,8 +1387,8 @@ if __name__ == '__main__':
     print("=" * 70)
 
     # For bottle apps, we can call run() directly
-    if hasattr(app, 'run'):
-        app.run(host='localhost', port=8080, debug=True)
+    if hasattr(app, "run"):
+        app.run(host="localhost", port=8080, debug=True)
     else:
         print("\nFor FastAPI apps, run:")
         print("  uvicorn examples.full_featured_example:app --reload")
@@ -1421,6 +1426,7 @@ import json
 # Import Pydantic
 try:
     from pydantic import BaseModel, Field, EmailStr
+
     HAS_PYDANTIC = True
 except ImportError:
     HAS_PYDANTIC = False
@@ -1430,11 +1436,9 @@ from uf import (
     # Core
     mk_rjsf_app,
     UfApp,
-
     # Organization
     FunctionGroup,
     mk_grouped_app,
-
     # Decorators
     ui_config,
     group,
@@ -1442,53 +1446,42 @@ from uf import (
     with_example,
     requires_auth,
     rate_limit,
-
     # Field interactions
     with_dependencies,
     FieldDependency,
     DependencyAction,
-
     # Async support
     is_async_function,
     timeout_async,
     retry_async,
-
     # Pydantic support
     wrap_pydantic_function,
-
     # Renderers
     result_renderer,
     register_renderer,
     get_global_renderer_registry,
-
     # History
     enable_history,
     get_global_history_manager,
-
     # Authentication
     DictAuthBackend,
     require_auth,
     User,
-
     # Caching
     cached,
     MemoryCache,
     get_global_cache_backend,
-
     # Background tasks
     background,
     get_global_task_queue,
     TaskQueue,
-
     # OpenAPI
     add_openapi_routes,
     OpenAPIConfig,
-
     # Webhooks
     webhook,
     WebhookManager,
     get_global_webhook_manager,
-
     # Themes
     ThemeConfig,
     DARK_THEME,
@@ -1500,10 +1493,13 @@ from uf import (
 # =============================================================================
 
 if HAS_PYDANTIC:
+
     class UserProfile(BaseModel):
         """User profile with validation."""
 
-        username: str = Field(..., min_length=3, max_length=20, description="Username (3-20 chars)")
+        username: str = Field(
+            ..., min_length=3, max_length=20, description="Username (3-20 chars)"
+        )
         email: EmailStr = Field(..., description="Valid email address")
         age: int = Field(..., gt=0, lt=150, description="Age in years")
         bio: Optional[str] = Field(None, max_length=500, description="Short bio")
@@ -1515,7 +1511,7 @@ if HAS_PYDANTIC:
         start_date: date = Field(..., description="Start date")
         end_date: date = Field(..., description="End date")
         metric: str = Field(..., description="Metric to analyze")
-        granularity: str = Field('daily', description="Time granularity")
+        granularity: str = Field("daily", description="Time granularity")
 
 
 # =============================================================================
@@ -1523,23 +1519,21 @@ if HAS_PYDANTIC:
 # =============================================================================
 
 # Create authentication backend
-auth_backend = DictAuthBackend.from_dict({
-    'admin': {
-        'password': 'admin123',
-        'roles': ['admin', 'user'],
-        'permissions': ['read', 'write', 'delete']
-    },
-    'user': {
-        'password': 'user123',
-        'roles': ['user'],
-        'permissions': ['read', 'write']
-    },
-    'viewer': {
-        'password': 'view123',
-        'roles': ['viewer'],
-        'permissions': ['read']
+auth_backend = DictAuthBackend.from_dict(
+    {
+        "admin": {
+            "password": "admin123",
+            "roles": ["admin", "user"],
+            "permissions": ["read", "write", "delete"],
+        },
+        "user": {
+            "password": "user123",
+            "roles": ["user"],
+            "permissions": ["read", "write"],
+        },
+        "viewer": {"password": "view123", "roles": ["viewer"], "permissions": ["read"]},
     }
-})
+)
 
 
 # =============================================================================
@@ -1572,45 +1566,46 @@ webhook_manager = WebhookManager()
 # 6. BASIC FUNCTIONS (Group: Utilities)
 # =============================================================================
 
-@group('Utilities')
+
+@group("Utilities")
 @ui_config(
-    title='Add Numbers',
-    description='Add two numbers together',
+    title="Add Numbers",
+    description="Add two numbers together",
 )
-@field_config('x', title='First Number', description='Enter the first number')
-@field_config('y', title='Second Number', description='Enter the second number')
-@with_example(x=10, y=20, example_name='Ten plus twenty')
+@field_config("x", title="First Number", description="Enter the first number")
+@field_config("y", title="Second Number", description="Enter the second number")
+@with_example(x=10, y=20, example_name="Ten plus twenty")
 @cached(ttl=300)  # Cache for 5 minutes
-@result_renderer('json')
+@result_renderer("json")
 def add(x: int, y: int) -> dict:
     """Add two numbers and return detailed result."""
     result = x + y
     return {
-        'operation': 'addition',
-        'operands': [x, y],
-        'result': result,
-        'is_even': result % 2 == 0,
-        'timestamp': datetime.now().isoformat()
+        "operation": "addition",
+        "operands": [x, y],
+        "result": result,
+        "is_even": result % 2 == 0,
+        "timestamp": datetime.now().isoformat(),
     }
 
 
-@group('Utilities')
-@ui_config(title='Calculate Statistics')
-@result_renderer('table')
+@group("Utilities")
+@ui_config(title="Calculate Statistics")
+@result_renderer("table")
 def calculate_stats(numbers: str) -> list[dict]:
     """Calculate statistics from a comma-separated list of numbers.
 
     Returns a table of statistical measures.
     """
-    nums = [float(n.strip()) for n in numbers.split(',')]
+    nums = [float(n.strip()) for n in numbers.split(",")]
 
     return [
-        {'metric': 'Count', 'value': len(nums)},
-        {'metric': 'Sum', 'value': sum(nums)},
-        {'metric': 'Mean', 'value': sum(nums) / len(nums)},
-        {'metric': 'Min', 'value': min(nums)},
-        {'metric': 'Max', 'value': max(nums)},
-        {'metric': 'Range', 'value': max(nums) - min(nums)},
+        {"metric": "Count", "value": len(nums)},
+        {"metric": "Sum", "value": sum(nums)},
+        {"metric": "Mean", "value": sum(nums) / len(nums)},
+        {"metric": "Min", "value": min(nums)},
+        {"metric": "Max", "value": max(nums)},
+        {"metric": "Range", "value": max(nums) - min(nums)},
     ]
 
 
@@ -1618,8 +1613,9 @@ def calculate_stats(numbers: str) -> list[dict]:
 # 7. ASYNC FUNCTIONS (Group: Async Operations)
 # =============================================================================
 
-@group('Async Operations')
-@ui_config(title='Async Data Fetch')
+
+@group("Async Operations")
+@ui_config(title="Async Data Fetch")
 @timeout_async(5.0)  # 5 second timeout
 @retry_async(max_retries=3, delay=1.0)
 @cached(ttl=60)
@@ -1632,24 +1628,25 @@ async def fetch_data(endpoint: str, timeout: float = 2.0) -> dict:
     await asyncio.sleep(timeout)
 
     return {
-        'endpoint': endpoint,
-        'status': 'success',
-        'data': {
-            'items': ['item1', 'item2', 'item3'],
-            'count': 3,
-            'fetched_at': datetime.now().isoformat()
+        "endpoint": endpoint,
+        "status": "success",
+        "data": {
+            "items": ["item1", "item2", "item3"],
+            "count": 3,
+            "fetched_at": datetime.now().isoformat(),
         },
-        'latency_ms': timeout * 1000
+        "latency_ms": timeout * 1000,
     }
 
 
-@group('Async Operations')
-@ui_config(title='Async Batch Processing')
+@group("Async Operations")
+@ui_config(title="Async Batch Processing")
 async def process_batch(item_count: int = 5, delay_per_item: float = 0.5) -> dict:
     """Process multiple items concurrently.
 
     Demonstrates concurrent async execution.
     """
+
     async def process_item(item_id: int):
         await asyncio.sleep(delay_per_item)
         return f"Item {item_id} processed"
@@ -1658,10 +1655,10 @@ async def process_batch(item_count: int = 5, delay_per_item: float = 0.5) -> dic
     results = await asyncio.gather(*[process_item(i) for i in range(item_count)])
 
     return {
-        'total_items': item_count,
-        'results': results,
-        'total_time_seconds': delay_per_item,  # Concurrent, not sequential
-        'completed_at': datetime.now().isoformat()
+        "total_items": item_count,
+        "results": results,
+        "total_time_seconds": delay_per_item,  # Concurrent, not sequential
+        "completed_at": datetime.now().isoformat(),
     }
 
 
@@ -1670,9 +1667,10 @@ async def process_batch(item_count: int = 5, delay_per_item: float = 0.5) -> dic
 # =============================================================================
 
 if HAS_PYDANTIC:
-    @group('Data Management')
-    @ui_config(title='Create User Profile')
-    @result_renderer('json')
+
+    @group("Data Management")
+    @ui_config(title="Create User Profile")
+    @result_renderer("json")
     def create_user(profile: UserProfile) -> dict:
         """Create a user profile with full validation.
 
@@ -1680,19 +1678,18 @@ if HAS_PYDANTIC:
         and validation.
         """
         return {
-            'status': 'created',
-            'profile': profile.dict(),
-            'validation': 'All fields validated successfully',
-            'created_at': datetime.now().isoformat()
+            "status": "created",
+            "profile": profile.dict(),
+            "validation": "All fields validated successfully",
+            "created_at": datetime.now().isoformat(),
         }
 
     # Wrap to handle Pydantic models
     create_user = wrap_pydantic_function(create_user)
 
-
-    @group('Data Management')
-    @ui_config(title='Analyze Data Range')
-    @result_renderer('table')
+    @group("Data Management")
+    @ui_config(title="Analyze Data Range")
+    @result_renderer("table")
     def analyze_data_range(query: DataQuery) -> list[dict]:
         """Analyze data for a specific date range.
 
@@ -1701,12 +1698,15 @@ if HAS_PYDANTIC:
         days = (query.end_date - query.start_date).days + 1
 
         return [
-            {'field': 'Metric', 'value': query.metric},
-            {'field': 'Start Date', 'value': query.start_date.isoformat()},
-            {'field': 'End Date', 'value': query.end_date.isoformat()},
-            {'field': 'Days', 'value': days},
-            {'field': 'Granularity', 'value': query.granularity},
-            {'field': 'Data Points', 'value': days if query.granularity == 'daily' else days // 7},
+            {"field": "Metric", "value": query.metric},
+            {"field": "Start Date", "value": query.start_date.isoformat()},
+            {"field": "End Date", "value": query.end_date.isoformat()},
+            {"field": "Days", "value": days},
+            {"field": "Granularity", "value": query.granularity},
+            {
+                "field": "Data Points",
+                "value": days if query.granularity == "daily" else days // 7,
+            },
         ]
 
     # Wrap to handle Pydantic models
@@ -1717,27 +1717,28 @@ if HAS_PYDANTIC:
 # 9. AUTHENTICATED FUNCTIONS (Group: Admin)
 # =============================================================================
 
-@group('Admin')
-@ui_config(title='View System Status')
-@require_auth(auth_backend, roles=['admin', 'user'])
-@result_renderer('table')
+
+@group("Admin")
+@ui_config(title="View System Status")
+@require_auth(auth_backend, roles=["admin", "user"])
+@result_renderer("table")
 def get_system_status() -> list[dict]:
     """View system status (requires authentication).
 
     Accessible by: admin, user
     """
     return [
-        {'component': 'Web Server', 'status': 'Running', 'uptime_hours': 48},
-        {'component': 'Database', 'status': 'Running', 'uptime_hours': 240},
-        {'component': 'Cache', 'status': 'Running', 'uptime_hours': 48},
-        {'component': 'Task Queue', 'status': 'Running', 'uptime_hours': 48},
+        {"component": "Web Server", "status": "Running", "uptime_hours": 48},
+        {"component": "Database", "status": "Running", "uptime_hours": 240},
+        {"component": "Cache", "status": "Running", "uptime_hours": 48},
+        {"component": "Task Queue", "status": "Running", "uptime_hours": 48},
     ]
 
 
-@group('Admin')
-@ui_config(title='Delete Old Data')
-@require_auth(auth_backend, roles=['admin'], permissions=['delete'])
-@with_example(days_old=30, example_name='Delete 30-day old data')
+@group("Admin")
+@ui_config(title="Delete Old Data")
+@require_auth(auth_backend, roles=["admin"], permissions=["delete"])
+@with_example(days_old=30, example_name="Delete 30-day old data")
 def delete_old_data(days_old: int = 30, confirm: bool = False) -> dict:
     """Delete data older than specified days (admin only).
 
@@ -1745,16 +1746,16 @@ def delete_old_data(days_old: int = 30, confirm: bool = False) -> dict:
     """
     if not confirm:
         return {
-            'status': 'cancelled',
-            'message': 'Confirmation required to delete data',
-            'would_delete': f'Data older than {days_old} days'
+            "status": "cancelled",
+            "message": "Confirmation required to delete data",
+            "would_delete": f"Data older than {days_old} days",
         }
 
     return {
-        'status': 'deleted',
-        'days_old': days_old,
-        'deleted_count': 150,  # Simulated
-        'deleted_at': datetime.now().isoformat()
+        "status": "deleted",
+        "days_old": days_old,
+        "deleted_count": 150,  # Simulated
+        "deleted_at": datetime.now().isoformat(),
     }
 
 
@@ -1762,8 +1763,9 @@ def delete_old_data(days_old: int = 30, confirm: bool = False) -> dict:
 # 10. BACKGROUND TASKS (Group: Background Jobs)
 # =============================================================================
 
-@group('Background Jobs')
-@ui_config(title='Send Bulk Emails')
+
+@group("Background Jobs")
+@ui_config(title="Send Bulk Emails")
 @background(task_queue=task_queue)
 def send_bulk_emails(recipient_count: int, delay_per_email: float = 1.0) -> dict:
     """Send emails in the background (returns immediately).
@@ -1776,19 +1778,19 @@ def send_bulk_emails(recipient_count: int, delay_per_email: float = 1.0) -> dict
     results = []
     for i in range(recipient_count):
         time.sleep(delay_per_email)
-        results.append(f"Email {i+1} sent to recipient_{i+1}@example.com")
+        results.append(f"Email {i + 1} sent to recipient_{i + 1}@example.com")
 
     return {
-        'total_sent': recipient_count,
-        'results': results,
-        'completed_at': datetime.now().isoformat()
+        "total_sent": recipient_count,
+        "results": results,
+        "completed_at": datetime.now().isoformat(),
     }
 
 
-@group('Background Jobs')
-@ui_config(title='Generate Report')
+@group("Background Jobs")
+@ui_config(title="Generate Report")
 @background(task_queue=task_queue)
-@webhook(on=['success', 'failure'], manager=webhook_manager)
+@webhook(on=["success", "failure"], manager=webhook_manager)
 def generate_large_report(pages: int = 100, delay_per_page: float = 0.1) -> dict:
     """Generate a large report in the background.
 
@@ -1801,10 +1803,10 @@ def generate_large_report(pages: int = 100, delay_per_page: float = 0.1) -> dict
         time.sleep(delay_per_page)
 
     return {
-        'status': 'completed',
-        'pages': pages,
-        'file_size_mb': pages * 0.5,  # Simulated
-        'generated_at': datetime.now().isoformat()
+        "status": "completed",
+        "pages": pages,
+        "file_size_mb": pages * 0.5,  # Simulated
+        "generated_at": datetime.now().isoformat(),
     }
 
 
@@ -1812,19 +1814,21 @@ def generate_large_report(pages: int = 100, delay_per_page: float = 0.1) -> dict
 # 11. CACHED EXPENSIVE OPERATIONS (Group: Analytics)
 # =============================================================================
 
-@group('Analytics')
-@ui_config(title='Calculate Prime Numbers')
+
+@group("Analytics")
+@ui_config(title="Calculate Prime Numbers")
 @cached(ttl=600, backend=cache)  # Cache for 10 minutes
-@result_renderer('json')
+@result_renderer("json")
 def calculate_primes(limit: int = 1000) -> dict:
     """Calculate prime numbers up to limit (cached).
 
     Expensive operation - results are cached for 10 minutes.
     """
+
     def is_prime(n):
         if n < 2:
             return False
-        for i in range(2, int(n ** 0.5) + 1):
+        for i in range(2, int(n**0.5) + 1):
             if n % i == 0:
                 return False
         return True
@@ -1832,12 +1836,12 @@ def calculate_primes(limit: int = 1000) -> dict:
     primes = [n for n in range(2, limit + 1) if is_prime(n)]
 
     return {
-        'limit': limit,
-        'count': len(primes),
-        'primes': primes[:20],  # First 20
-        'largest': primes[-1] if primes else None,
-        'calculated_at': datetime.now().isoformat(),
-        'cached': True
+        "limit": limit,
+        "count": len(primes),
+        "primes": primes[:20],  # First 20
+        "largest": primes[-1] if primes else None,
+        "calculated_at": datetime.now().isoformat(),
+        "cached": True,
     }
 
 
@@ -1845,28 +1849,29 @@ def calculate_primes(limit: int = 1000) -> dict:
 # 12. FIELD DEPENDENCIES (Group: Forms)
 # =============================================================================
 
-@group('Forms')
-@ui_config(title='Conditional Shipping Form')
+
+@group("Forms")
+@ui_config(title="Conditional Shipping Form")
 @with_dependencies(
     FieldDependency(
-        source_field='needs_shipping',
-        target_field='address',
+        source_field="needs_shipping",
+        target_field="address",
         action=DependencyAction.SHOW,
-        condition=lambda value: value == True
+        condition=lambda value: value == True,
     ),
     FieldDependency(
-        source_field='needs_shipping',
-        target_field='express_delivery',
+        source_field="needs_shipping",
+        target_field="express_delivery",
         action=DependencyAction.SHOW,
-        condition=lambda value: value == True
-    )
+        condition=lambda value: value == True,
+    ),
 )
 def process_order(
     product: str,
     quantity: int,
     needs_shipping: bool = False,
-    address: str = '',
-    express_delivery: bool = False
+    address: str = "",
+    express_delivery: bool = False,
 ) -> dict:
     """Process an order with conditional shipping fields.
 
@@ -1874,18 +1879,18 @@ def process_order(
     if needs_shipping is True.
     """
     result = {
-        'order_id': f'ORD-{datetime.now().strftime("%Y%m%d-%H%M%S")}',
-        'product': product,
-        'quantity': quantity,
-        'needs_shipping': needs_shipping,
-        'total_price': quantity * 29.99  # Simulated
+        "order_id": f"ORD-{datetime.now().strftime('%Y%m%d-%H%M%S')}",
+        "product": product,
+        "quantity": quantity,
+        "needs_shipping": needs_shipping,
+        "total_price": quantity * 29.99,  # Simulated
     }
 
     if needs_shipping:
-        result['shipping'] = {
-            'address': address,
-            'express': express_delivery,
-            'estimated_days': 1 if express_delivery else 5
+        result["shipping"] = {
+            "address": address,
+            "express": express_delivery,
+            "estimated_days": 1 if express_delivery else 5,
         }
 
     return result
@@ -1895,24 +1900,25 @@ def process_order(
 # 13. RATE LIMITED FUNCTIONS (Group: API)
 # =============================================================================
 
-@group('API')
-@ui_config(title='API Endpoint')
+
+@group("API")
+@ui_config(title="API Endpoint")
 @rate_limit(calls=5, period=60)  # 5 calls per minute
-def api_call(endpoint: str, method: str = 'GET') -> dict:
+def api_call(endpoint: str, method: str = "GET") -> dict:
     """Make an API call (rate limited to 5/minute).
 
     Demonstrates rate limiting.
     """
     return {
-        'endpoint': endpoint,
-        'method': method,
-        'status': 200,
-        'rate_limit': {
-            'limit': 5,
-            'period_seconds': 60,
-            'remaining': 4  # Simulated
+        "endpoint": endpoint,
+        "method": method,
+        "status": 200,
+        "rate_limit": {
+            "limit": 5,
+            "period_seconds": 60,
+            "remaining": 4,  # Simulated
         },
-        'timestamp': datetime.now().isoformat()
+        "timestamp": datetime.now().isoformat(),
     }
 
 
@@ -1920,22 +1926,23 @@ def api_call(endpoint: str, method: str = 'GET') -> dict:
 # 14. HISTORY-ENABLED FUNCTIONS (Group: History)
 # =============================================================================
 
-@group('History')
-@ui_config(title='Search (with history)')
+
+@group("History")
+@ui_config(title="Search (with history)")
 @enable_history(max_calls=50)
-def search(query: str, filters: str = '', limit: int = 10) -> dict:
+def search(query: str, filters: str = "", limit: int = 10) -> dict:
     """Search with automatic history tracking.
 
     All calls are recorded in history. You can view past searches
     and reuse parameters as presets.
     """
     return {
-        'query': query,
-        'filters': filters,
-        'limit': limit,
-        'results_count': 42,  # Simulated
-        'search_time_ms': 23,
-        'timestamp': datetime.now().isoformat()
+        "query": query,
+        "filters": filters,
+        "limit": limit,
+        "results_count": 42,  # Simulated
+        "search_time_ms": 23,
+        "timestamp": datetime.now().isoformat(),
     }
 
 
@@ -1943,31 +1950,32 @@ def search(query: str, filters: str = '', limit: int = 10) -> dict:
 # 15. CUSTOM RENDERER EXAMPLE (Group: Visualization)
 # =============================================================================
 
-@group('Visualization')
-@ui_config(title='Generate Chart Data')
-@result_renderer('chart')
-def generate_chart_data(data_points: int = 10, chart_type: str = 'line') -> dict:
+
+@group("Visualization")
+@ui_config(title="Generate Chart Data")
+@result_renderer("chart")
+def generate_chart_data(data_points: int = 10, chart_type: str = "line") -> dict:
     """Generate data for visualization.
 
     Returns data in a format suitable for charting libraries.
     """
     import random
 
-    labels = [f'Point {i+1}' for i in range(data_points)]
+    labels = [f"Point {i + 1}" for i in range(data_points)]
     values = [random.randint(10, 100) for _ in range(data_points)]
 
     return {
-        'type': chart_type,
-        'labels': labels,
-        'datasets': [
+        "type": chart_type,
+        "labels": labels,
+        "datasets": [
             {
-                'label': 'Sample Data',
-                'data': values,
-                'backgroundColor': 'rgba(75, 192, 192, 0.2)',
-                'borderColor': 'rgba(75, 192, 192, 1)',
-                'borderWidth': 1
+                "label": "Sample Data",
+                "data": values,
+                "backgroundColor": "rgba(75, 192, 192, 0.2)",
+                "borderColor": "rgba(75, 192, 192, 1)",
+                "borderWidth": 1,
             }
-        ]
+        ],
     }
 
 
@@ -1980,50 +1988,44 @@ functions = [
     # Utilities
     add,
     calculate_stats,
-
     # Async
     fetch_data,
     process_batch,
-
     # Admin
     get_system_status,
     delete_old_data,
-
     # Background
     send_bulk_emails,
     generate_large_report,
-
     # Analytics
     calculate_primes,
-
     # Forms
     process_order,
-
     # API
     api_call,
-
     # History
     search,
-
     # Visualization
     generate_chart_data,
 ]
 
 # Add Pydantic functions if available
 if HAS_PYDANTIC:
-    functions.extend([
-        create_user,
-        analyze_data_range,
-    ])
+    functions.extend(
+        [
+            create_user,
+            analyze_data_range,
+        ]
+    )
 
 # Create grouped app with dark theme
 app = mk_grouped_app(
     functions,
-    page_title='uf Ultimate Showcase',
+    page_title="uf Ultimate Showcase",
     theme_config=ThemeConfig(
-        default_theme='dark',
+        default_theme="dark",
         allow_toggle=True,
-        available_themes=['light', 'dark', 'ocean', 'sunset']
+        available_themes=["light", "dark", "ocean", "sunset"],
     ),
     custom_css="""
     body {
@@ -2059,16 +2061,16 @@ app = mk_grouped_app(
         border-radius: 12px;
         font-size: 0.9rem;
     }
-    """
+    """,
 )
 
 # Add OpenAPI documentation
 openapi_config = OpenAPIConfig(
-    title='uf Ultimate Showcase API',
-    version='1.0.0',
-    description='Comprehensive demonstration of all uf features',
+    title="uf Ultimate Showcase API",
+    version="1.0.0",
+    description="Comprehensive demonstration of all uf features",
     enable_swagger=True,
-    enable_redoc=True
+    enable_redoc=True,
 )
 
 add_openapi_routes(app.app, functions, **openapi_config.to_dict())
@@ -2107,8 +2109,8 @@ print("=" * 70)
 print()
 
 # Run the app
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=8080, debug=True)
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8080, debug=True)
 ```
 
 ## tests/__init__.py
@@ -2147,8 +2149,8 @@ def test_ui_config_decorator():
 
     config = get_ui_config(test_func)
     assert config is not None
-    assert config['title'] == "Test Function"
-    assert config['group'] == "TestGroup"
+    assert config["title"] == "Test Function"
+    assert config["group"] == "TestGroup"
 
 
 def test_group_decorator():
@@ -2174,18 +2176,18 @@ def test_hidden_decorator():
 
 def test_field_config_decorator():
     """Test field_config decorator."""
-    email_config = RjsfFieldConfig(format='email')
-    bio_config = RjsfFieldConfig(widget='textarea')
+    email_config = RjsfFieldConfig(format="email")
+    bio_config = RjsfFieldConfig(widget="textarea")
 
     @field_config(email=email_config, bio=bio_config)
     def create_profile(email: str, bio: str):
         pass
 
     configs = get_field_configs(create_profile)
-    assert 'email' in configs
-    assert 'bio' in configs
-    assert configs['email'].format == 'email'
-    assert configs['bio'].widget == 'textarea'
+    assert "email" in configs
+    assert "bio" in configs
+    assert configs["email"].format == "email"
+    assert configs["bio"].widget == "textarea"
 
 
 def test_with_example_decorator():
@@ -2198,22 +2200,19 @@ def test_with_example_decorator():
     example = get_example(add)
     assert example is not None
     args, kwargs = example
-    assert kwargs == {'x': 10, 'y': 20}
+    assert kwargs == {"x": 10, "y": 20}
 
 
 def test_ui_config_with_fields():
     """Test ui_config with field configurations."""
-    email_config = RjsfFieldConfig(format='email')
+    email_config = RjsfFieldConfig(format="email")
 
-    @ui_config(
-        title="User Form",
-        fields={'email': email_config}
-    )
+    @ui_config(title="User Form", fields={"email": email_config})
     def create_user(email: str):
         pass
 
     config = get_ui_config(create_user)
-    assert config['fields']['email'].format == 'email'
+    assert config["fields"]["email"].format == "email"
 
 
 def test_get_ui_config_none():
@@ -2245,7 +2244,7 @@ def test_decorator_preserves_function():
     # Function should still work
     assert test_func(5) == 10
     # And should have the config
-    assert get_ui_config(test_func)['title'] == "Test"
+    assert get_ui_config(test_func)["title"] == "Test"
 ```
 
 ## tests/test_specs.py
@@ -2273,8 +2272,8 @@ def test_function_spec_store_creation():
     store = FunctionSpecStore(funcs)
 
     assert len(store) == 2
-    assert 'sample_add' in store
-    assert 'sample_greet' in store
+    assert "sample_add" in store
+    assert "sample_greet" in store
 
 
 def test_function_spec_store_getitem():
@@ -2282,12 +2281,12 @@ def test_function_spec_store_getitem():
     funcs = [sample_add]
     store = FunctionSpecStore(funcs)
 
-    spec = store['sample_add']
+    spec = store["sample_add"]
 
-    assert 'schema' in spec
-    assert 'uiSchema' in spec
-    assert 'func' in spec
-    assert spec['func'] == sample_add
+    assert "schema" in spec
+    assert "uiSchema" in spec
+    assert "func" in spec
+    assert spec["func"] == sample_add
 
 
 def test_function_spec_schema_basic():
@@ -2295,14 +2294,14 @@ def test_function_spec_schema_basic():
     funcs = [sample_add]
     store = FunctionSpecStore(funcs)
 
-    spec = store['sample_add']
-    schema = spec['schema']
+    spec = store["sample_add"]
+    schema = spec["schema"]
 
     # Check schema structure
-    assert schema['type'] == 'object'
-    assert 'properties' in schema
-    assert 'x' in schema['properties']
-    assert 'y' in schema['properties']
+    assert schema["type"] == "object"
+    assert "properties" in schema
+    assert "x" in schema["properties"]
+    assert "y" in schema["properties"]
 
 
 def test_function_spec_required_params():
@@ -2310,12 +2309,12 @@ def test_function_spec_required_params():
     funcs = [sample_greet]
     store = FunctionSpecStore(funcs)
 
-    spec = store['sample_greet']
-    schema = spec['schema']
+    spec = store["sample_greet"]
+    schema = spec["schema"]
 
     # 'name' is required, 'greeting' has default so is optional
-    assert 'name' in schema.get('required', [])
-    assert 'greeting' not in schema.get('required', [])
+    assert "name" in schema.get("required", [])
+    assert "greeting" not in schema.get("required", [])
 
 
 def test_function_spec_store_iteration():
@@ -2324,8 +2323,8 @@ def test_function_spec_store_iteration():
     store = FunctionSpecStore(funcs)
 
     names = list(store)
-    assert 'sample_add' in names
-    assert 'sample_greet' in names
+    assert "sample_add" in names
+    assert "sample_greet" in names
 
 
 def test_function_spec_store_missing_function():
@@ -2334,7 +2333,7 @@ def test_function_spec_store_missing_function():
     store = FunctionSpecStore(funcs)
 
     with pytest.raises(KeyError):
-        _ = store['nonexistent_function']
+        _ = store["nonexistent_function"]
 
 
 def test_function_list():
@@ -2345,8 +2344,8 @@ def test_function_list():
     func_list = store.function_list
 
     assert len(func_list) == 2
-    assert any(f['name'] == 'sample_add' for f in func_list)
-    assert any(f['name'] == 'sample_greet' for f in func_list)
+    assert any(f["name"] == "sample_add" for f in func_list)
+    assert any(f["name"] == "sample_greet" for f in func_list)
 
 
 def test_get_func():
@@ -2354,7 +2353,7 @@ def test_get_func():
     funcs = [sample_add]
     store = FunctionSpecStore(funcs)
 
-    func = store.get_func('sample_add')
+    func = store.get_func("sample_add")
     assert func == sample_add
     assert func(10, 20) == 30
 ```
@@ -2381,7 +2380,7 @@ def test_test_ui_function_success():
     def add(x: int, y: int) -> int:
         return x + y
 
-    result = test_ui_function(add, {'x': 10, 'y': 20}, expected_output=30)
+    result = test_ui_function(add, {"x": 10, "y": 20}, expected_output=30)
     assert result is True
 
 
@@ -2392,7 +2391,7 @@ def test_test_ui_function_wrong_output():
         return x + y
 
     with pytest.raises(AssertionError):
-        test_ui_function(add, {'x': 10, 'y': 20}, expected_output=999)
+        test_ui_function(add, {"x": 10, "y": 20}, expected_output=999)
 
 
 def test_test_ui_function_exception():
@@ -2402,9 +2401,7 @@ def test_test_ui_function_exception():
         return x / y
 
     result = test_ui_function(
-        divide,
-        {'x': 10, 'y': 0},
-        expected_exception=ZeroDivisionError
+        divide, {"x": 10, "y": 0}, expected_exception=ZeroDivisionError
     )
     assert result is True
 
@@ -2413,28 +2410,23 @@ def test_form_data_builder():
     """Test FormDataBuilder."""
     data = (
         FormDataBuilder()
-        .field('name', 'John')
-        .field('age', 30)
-        .fields(email='john@example.com', city='NYC')
+        .field("name", "John")
+        .field("age", 30)
+        .fields(email="john@example.com", city="NYC")
         .build()
     )
 
-    assert data['name'] == 'John'
-    assert data['age'] == 30
-    assert data['email'] == 'john@example.com'
-    assert data['city'] == 'NYC'
+    assert data["name"] == "John"
+    assert data["age"] == 30
+    assert data["email"] == "john@example.com"
+    assert data["city"] == "NYC"
 
 
 def test_assert_valid_rjsf_spec():
     """Test assert_valid_rjsf_spec with valid spec."""
     spec = {
-        'schema': {
-            'type': 'object',
-            'properties': {
-                'name': {'type': 'string'}
-            }
-        },
-        'uiSchema': {}
+        "schema": {"type": "object", "properties": {"name": {"type": "string"}}},
+        "uiSchema": {},
     }
 
     assert_valid_rjsf_spec(spec)  # Should not raise
@@ -2442,7 +2434,7 @@ def test_assert_valid_rjsf_spec():
 
 def test_assert_valid_rjsf_spec_invalid():
     """Test assert_valid_rjsf_spec with invalid spec."""
-    spec = {'schema': {}}  # Missing required fields
+    spec = {"schema": {}}  # Missing required fields
 
     with pytest.raises(AssertionError):
         assert_valid_rjsf_spec(spec)
@@ -2451,95 +2443,70 @@ def test_assert_valid_rjsf_spec_invalid():
 def test_assert_has_field():
     """Test assert_has_field."""
     spec = {
-        'schema': {
-            'type': 'object',
-            'properties': {
-                'name': {'type': 'string'},
-                'age': {'type': 'integer'}
-            }
+        "schema": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}, "age": {"type": "integer"}},
         }
     }
 
-    assert_has_field(spec, 'name')  # Should not raise
-    assert_has_field(spec, 'age')  # Should not raise
+    assert_has_field(spec, "name")  # Should not raise
+    assert_has_field(spec, "age")  # Should not raise
 
 
 def test_assert_has_field_missing():
     """Test assert_has_field with missing field."""
-    spec = {
-        'schema': {
-            'type': 'object',
-            'properties': {
-                'name': {'type': 'string'}
-            }
-        }
-    }
+    spec = {"schema": {"type": "object", "properties": {"name": {"type": "string"}}}}
 
     with pytest.raises(AssertionError):
-        assert_has_field(spec, 'nonexistent')
+        assert_has_field(spec, "nonexistent")
 
 
 def test_assert_field_type():
     """Test assert_field_type."""
     spec = {
-        'schema': {
-            'type': 'object',
-            'properties': {
-                'name': {'type': 'string'},
-                'age': {'type': 'integer'}
-            }
+        "schema": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}, "age": {"type": "integer"}},
         }
     }
 
-    assert_field_type(spec, 'name', 'string')
-    assert_field_type(spec, 'age', 'integer')
+    assert_field_type(spec, "name", "string")
+    assert_field_type(spec, "age", "integer")
 
 
 def test_assert_field_type_wrong():
     """Test assert_field_type with wrong type."""
-    spec = {
-        'schema': {
-            'type': 'object',
-            'properties': {
-                'name': {'type': 'string'}
-            }
-        }
-    }
+    spec = {"schema": {"type": "object", "properties": {"name": {"type": "string"}}}}
 
     with pytest.raises(AssertionError):
-        assert_field_type(spec, 'name', 'integer')
+        assert_field_type(spec, "name", "integer")
 
 
 def test_assert_field_required():
     """Test assert_field_required."""
     spec = {
-        'schema': {
-            'type': 'object',
-            'properties': {
-                'name': {'type': 'string'},
-                'age': {'type': 'integer'}
-            },
-            'required': ['name']
+        "schema": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}, "age": {"type": "integer"}},
+            "required": ["name"],
         }
     }
 
-    assert_field_required(spec, 'name')  # Should not raise
+    assert_field_required(spec, "name")  # Should not raise
 
 
 def test_assert_field_required_not_required():
     """Test assert_field_required on optional field."""
     spec = {
-        'schema': {
-            'type': 'object',
-            'properties': {
-                'name': {'type': 'string'}
-            },
-            'required': []
+        "schema": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}},
+            "required": [],
         }
     }
 
     with pytest.raises(AssertionError):
-        assert_field_required(spec, 'name')
+        assert_field_required(spec, "name")
 ```
 
 ## uf/__init__.py
@@ -2923,11 +2890,9 @@ def async_to_sync(async_func: Callable) -> Callable:
             if loop.is_running():
                 # Loop is already running, create a new one in a thread
                 import concurrent.futures
+
                 with concurrent.futures.ThreadPoolExecutor() as executor:
-                    future = executor.submit(
-                        asyncio.run,
-                        async_func(*args, **kwargs)
-                    )
+                    future = executor.submit(asyncio.run, async_func(*args, **kwargs))
                     return future.result()
             else:
                 # Loop exists but not running
@@ -3043,10 +3008,7 @@ class AsyncFunctionWrapper:
         else:
             # Run sync function in executor to avoid blocking
             loop = asyncio.get_event_loop()
-            return await loop.run_in_executor(
-                None,
-                lambda: self.func(*args, **kwargs)
-            )
+            return await loop.run_in_executor(None, lambda: self.func(*args, **kwargs))
 
     def __call__(self, *args, **kwargs):
         """Call synchronously by default.
@@ -3088,13 +3050,13 @@ def batch_async_calls(
     if not is_async_function(async_func):
         # Sync function, just call sequentially
         return [
-            async_func(*call.get('args', ()), **call.get('kwargs', {}))
+            async_func(*call.get("args", ()), **call.get("kwargs", {}))
             for call in calls
         ]
 
     async def run_batch():
         tasks = [
-            async_func(*call.get('args', ()), **call.get('kwargs', {}))
+            async_func(*call.get("args", ()), **call.get("kwargs", {}))
             for call in calls
         ]
         return await asyncio.gather(*tasks)
@@ -3125,13 +3087,11 @@ def timeout_async(seconds: float):
         async def wrapper(*args, **kwargs):
             try:
                 return await asyncio.wait_for(
-                    async_func(*args, **kwargs),
-                    timeout=seconds
+                    async_func(*args, **kwargs), timeout=seconds
                 )
             except asyncio.TimeoutError:
                 raise TimeoutError(
-                    f"Function {async_func.__name__} "
-                    f"timed out after {seconds} seconds"
+                    f"Function {async_func.__name__} timed out after {seconds} seconds"
                 )
 
         return wrapper
@@ -3224,6 +3184,7 @@ class AsyncContext:
             # Can't run_until_complete on a running loop
             # Use asyncio.run in a thread
             import concurrent.futures
+
             with concurrent.futures.ThreadPoolExecutor() as executor:
                 future = executor.submit(asyncio.run, coro)
                 return future.result()
@@ -3242,12 +3203,12 @@ def detect_async_framework(app) -> str:
     """
     app_type = type(app).__name__
 
-    if 'FastAPI' in app_type:
-        return 'fastapi'
-    elif 'Bottle' in app_type or hasattr(app, 'route'):
-        return 'bottle'
+    if "FastAPI" in app_type:
+        return "fastapi"
+    elif "Bottle" in app_type or hasattr(app, "route"):
+        return "bottle"
     else:
-        return 'unknown'
+        return "unknown"
 
 
 def is_framework_async_capable(app) -> bool:
@@ -3260,7 +3221,7 @@ def is_framework_async_capable(app) -> bool:
         True if framework supports async
     """
     framework = detect_async_framework(app)
-    return framework in ['fastapi', 'aiohttp', 'starlette']
+    return framework in ["fastapi", "aiohttp", "starlette"]
 ```
 
 ## uf/auth.py
@@ -3341,10 +3302,10 @@ class PasswordHasher:
             salt = secrets.token_hex(16)
 
         pwd_hash = hashlib.pbkdf2_hmac(
-            'sha256',
-            password.encode('utf-8'),
-            salt.encode('utf-8'),
-            100000  # iterations
+            "sha256",
+            password.encode("utf-8"),
+            salt.encode("utf-8"),
+            100000,  # iterations
         )
 
         return f"{salt}${pwd_hash.hex()}"
@@ -3361,7 +3322,7 @@ class PasswordHasher:
             True if password matches
         """
         try:
-            salt, stored_hash = password_hash.split('$')
+            salt, stored_hash = password_hash.split("$")
             new_hash = PasswordHasher.hash_password(password, salt)
             return hmac.compare_digest(new_hash, password_hash)
         except ValueError:
@@ -3403,7 +3364,7 @@ class AuthBackend:
         password: str,
         roles: Optional[list[str]] = None,
         permissions: Optional[list[str]] = None,
-        **metadata
+        **metadata,
     ) -> User:
         """Create a new user.
 
@@ -3480,7 +3441,7 @@ class DictAuthBackend(AuthBackend):
         password: str,
         roles: Optional[list[str]] = None,
         permissions: Optional[list[str]] = None,
-        **metadata
+        **metadata,
     ) -> User:
         """Create a new user."""
         if username in self._users:
@@ -3506,7 +3467,7 @@ class DictAuthBackend(AuthBackend):
             return False
 
         for key, value in updates.items():
-            if key == 'password':
+            if key == "password":
                 user.password_hash = self._hasher.hash_password(value)
             elif hasattr(user, key):
                 setattr(user, key, value)
@@ -3521,7 +3482,7 @@ class DictAuthBackend(AuthBackend):
         return False
 
     @classmethod
-    def from_dict(cls, users_data: dict) -> 'DictAuthBackend':
+    def from_dict(cls, users_data: dict) -> "DictAuthBackend":
         """Create backend from dictionary.
 
         Args:
@@ -3537,17 +3498,13 @@ class DictAuthBackend(AuthBackend):
         hasher = PasswordHasher()
 
         for username, user_info in users_data.items():
-            password = user_info.pop('password')
-            password_hash = user_info.pop('password_hash', None)
+            password = user_info.pop("password")
+            password_hash = user_info.pop("password_hash", None)
 
             if password_hash is None:
                 password_hash = hasher.hash_password(password)
 
-            user = User(
-                username=username,
-                password_hash=password_hash,
-                **user_info
-            )
+            user = User(username=username, password_hash=password_hash, **user_info)
             backend._users[username] = user
 
         return backend
@@ -3586,10 +3543,10 @@ class SessionManager:
         session_id = secrets.token_urlsafe(32)
 
         self._sessions[session_id] = {
-            'username': username,
-            'created_at': datetime.now(),
-            'expires_at': datetime.now() + timedelta(seconds=self.session_timeout),
-            'data': data or {},
+            "username": username,
+            "created_at": datetime.now(),
+            "expires_at": datetime.now() + timedelta(seconds=self.session_timeout),
+            "data": data or {},
         }
 
         return session_id
@@ -3608,7 +3565,7 @@ class SessionManager:
             return None
 
         # Check expiration
-        if datetime.now() > session['expires_at']:
+        if datetime.now() > session["expires_at"]:
             del self._sessions[session_id]
             return None
 
@@ -3636,8 +3593,9 @@ class SessionManager:
         """
         now = datetime.now()
         expired = [
-            sid for sid, session in self._sessions.items()
-            if now > session['expires_at']
+            sid
+            for sid, session in self._sessions.items()
+            if now > session["expires_at"]
         ]
 
         for sid in expired:
@@ -3696,7 +3654,7 @@ class ApiKeyManager:
         ...     # Allow access
     """
 
-    def __init__(self, key_prefix: str = 'sk_'):
+    def __init__(self, key_prefix: str = "sk_"):
         """Initialize API key manager.
 
         Args:
@@ -3967,15 +3925,17 @@ class Task:
             Dictionary representation
         """
         return {
-            'task_id': self.task_id,
-            'func_name': self.func_name,
-            'status': self.status.value,
-            'result': self.result if self.status == TaskStatus.COMPLETED else None,
-            'error': self.error,
-            'created_at': self.created_at.isoformat(),
-            'started_at': self.started_at.isoformat() if self.started_at else None,
-            'completed_at': self.completed_at.isoformat() if self.completed_at else None,
-            'progress': self.progress,
+            "task_id": self.task_id,
+            "func_name": self.func_name,
+            "status": self.status.value,
+            "result": self.result if self.status == TaskStatus.COMPLETED else None,
+            "error": self.error,
+            "created_at": self.created_at.isoformat(),
+            "started_at": self.started_at.isoformat() if self.started_at else None,
+            "completed_at": self.completed_at.isoformat()
+            if self.completed_at
+            else None,
+            "progress": self.progress,
         }
 
 
@@ -4035,11 +3995,7 @@ class TaskQueue:
         self._workers.clear()
 
     def submit(
-        self,
-        func: Callable,
-        *args,
-        task_id: Optional[str] = None,
-        **kwargs
+        self, func: Callable, *args, task_id: Optional[str] = None, **kwargs
     ) -> str:
         """Submit a task for execution.
 
@@ -4072,7 +4028,9 @@ class TaskQueue:
         task = self._tasks.get(task_id)
         return task.status if task else None
 
-    def get_result(self, task_id: str, wait: bool = False, timeout: Optional[float] = None) -> Any:
+    def get_result(
+        self, task_id: str, wait: bool = False, timeout: Optional[float] = None
+    ) -> Any:
         """Get task result.
 
         Args:
@@ -4095,6 +4053,7 @@ class TaskQueue:
         if wait and task.status not in [TaskStatus.COMPLETED, TaskStatus.FAILED]:
             # Wait for completion
             import time
+
             start_time = time.time()
             while task.status not in [TaskStatus.COMPLETED, TaskStatus.FAILED]:
                 time.sleep(0.1)
@@ -4180,15 +4139,15 @@ class TaskQueue:
             by_status[status] = by_status.get(status, 0) + 1
 
         return {
-            'total_tasks': total,
-            'queue_size': self.queue_size(),
-            'num_workers': self.num_workers,
-            'by_status': by_status,
+            "total_tasks": total,
+            "queue_size": self.queue_size(),
+            "num_workers": self.num_workers,
+            "by_status": by_status,
         }
 
 
 def background(
-    queue_name: str = 'default',
+    queue_name: str = "default",
     task_queue: Optional[TaskQueue] = None,
 ):
     """Decorator to run function in background.
@@ -4232,7 +4191,9 @@ def background(
             """Get task status."""
             return task_queue.get_status(task_id)
 
-        def get_result(task_id: str, wait: bool = False, timeout: Optional[float] = None):
+        def get_result(
+            task_id: str, wait: bool = False, timeout: Optional[float] = None
+        ):
             """Get task result."""
             return task_queue.get_result(task_id, wait=wait, timeout=timeout)
 
@@ -4257,7 +4218,13 @@ class PeriodicTask:
         >>> periodic.stop()
     """
 
-    def __init__(self, func: Callable, interval: float, args: tuple = (), kwargs: Optional[dict] = None):
+    def __init__(
+        self,
+        func: Callable,
+        interval: float,
+        args: tuple = (),
+        kwargs: Optional[dict] = None,
+    ):
         """Initialize periodic task.
 
         Args:
@@ -4312,7 +4279,7 @@ class PeriodicTask:
 _global_task_queues: dict[str, TaskQueue] = {}
 
 
-def get_global_task_queue(name: str = 'default') -> Optional[TaskQueue]:
+def get_global_task_queue(name: str = "default") -> Optional[TaskQueue]:
     """Get a global task queue by name.
 
     Args:
@@ -4334,7 +4301,7 @@ def set_global_task_queue(name: str, task_queue: TaskQueue) -> None:
     _global_task_queues[name] = task_queue
 
 
-def get_or_create_task_queue(name: str = 'default', num_workers: int = 2) -> TaskQueue:
+def get_or_create_task_queue(name: str = "default", num_workers: int = 2) -> TaskQueue:
     """Get or create a task queue.
 
     Args:
@@ -4512,7 +4479,7 @@ class UfApp:
         self.app = mk_rjsf_app(list(self.funcs.values()), **mk_rjsf_app_kwargs)
         self.function_specs = self.app.function_specs
 
-    def run(self, host: str = 'localhost', port: int = 8080, **kwargs):
+    def run(self, host: str = "localhost", port: int = 8080, **kwargs):
         """Run the web application.
 
         Args:
@@ -4520,7 +4487,7 @@ class UfApp:
             port: Port to listen on
             **kwargs: Additional arguments passed to app.run()
         """
-        if hasattr(self.app, 'run'):
+        if hasattr(self.app, "run"):
             # Bottle app
             self.app.run(host=host, port=port, **kwargs)
         else:
@@ -4570,7 +4537,7 @@ class UfApp:
 
     def __repr__(self):
         """String representation of UfApp."""
-        func_names = ', '.join(self.list_functions())
+        func_names = ", ".join(self.list_functions())
         return f"UfApp({func_names})"
 ```
 
@@ -4671,11 +4638,11 @@ class MemoryCache(CacheBackend):
             return None
 
         # Check expiration
-        if entry['expires_at'] and datetime.now() > entry['expires_at']:
+        if entry["expires_at"] and datetime.now() > entry["expires_at"]:
             del self._cache[key]
             return None
 
-        return entry['value']
+        return entry["value"]
 
     def set(self, key: str, value: Any, ttl: Optional[int] = None) -> None:
         """Set a value in cache."""
@@ -4687,9 +4654,9 @@ class MemoryCache(CacheBackend):
             expires_at = datetime.now() + timedelta(seconds=ttl)
 
         self._cache[key] = {
-            'value': value,
-            'expires_at': expires_at,
-            'created_at': datetime.now(),
+            "value": value,
+            "expires_at": expires_at,
+            "created_at": datetime.now(),
         }
 
         # Evict oldest entries if over max size
@@ -4711,8 +4678,7 @@ class MemoryCache(CacheBackend):
         """Evict oldest entries to fit max size."""
         # Sort by created_at and remove oldest 10%
         sorted_keys = sorted(
-            self._cache.keys(),
-            key=lambda k: self._cache[k]['created_at']
+            self._cache.keys(), key=lambda k: self._cache[k]["created_at"]
         )
 
         num_to_remove = max(1, len(self._cache) // 10)
@@ -4727,8 +4693,9 @@ class MemoryCache(CacheBackend):
         """
         now = datetime.now()
         expired = [
-            key for key, entry in self._cache.items()
-            if entry['expires_at'] and now > entry['expires_at']
+            key
+            for key, entry in self._cache.items()
+            if entry["expires_at"] and now > entry["expires_at"]
         ]
 
         for key in expired:
@@ -4745,16 +4712,17 @@ class MemoryCache(CacheBackend):
         total = len(self._cache)
         now = datetime.now()
         expired = sum(
-            1 for entry in self._cache.values()
-            if entry['expires_at'] and now > entry['expires_at']
+            1
+            for entry in self._cache.values()
+            if entry["expires_at"] and now > entry["expires_at"]
         )
 
         return {
-            'total_entries': total,
-            'active_entries': total - expired,
-            'expired_entries': expired,
-            'max_size': self.max_size,
-            'utilization': total / self.max_size if self.max_size > 0 else 0,
+            "total_entries": total,
+            "active_entries": total - expired,
+            "expired_entries": expired,
+            "max_size": self.max_size,
+            "utilization": total / self.max_size if self.max_size > 0 else 0,
         }
 
 
@@ -4769,7 +4737,7 @@ class DiskCache(CacheBackend):
         >>> cache.set('expensive_result', big_data)
     """
 
-    def __init__(self, cache_dir: str = '.uf_cache', default_ttl: int = 3600):
+    def __init__(self, cache_dir: str = ".uf_cache", default_ttl: int = 3600):
         """Initialize disk cache.
 
         Args:
@@ -4777,6 +4745,7 @@ class DiskCache(CacheBackend):
             default_ttl: Default TTL in seconds
         """
         import os
+
         self.cache_dir = cache_dir
         self.default_ttl = default_ttl
 
@@ -4785,6 +4754,7 @@ class DiskCache(CacheBackend):
     def _get_path(self, key: str) -> str:
         """Get file path for a key."""
         import os
+
         # Hash the key to create valid filename
         key_hash = hashlib.md5(key.encode()).hexdigest()
         return os.path.join(self.cache_dir, f"{key_hash}.cache")
@@ -4798,15 +4768,15 @@ class DiskCache(CacheBackend):
             return None
 
         try:
-            with open(path, 'rb') as f:
+            with open(path, "rb") as f:
                 entry = pickle.load(f)
 
             # Check expiration
-            if entry['expires_at'] and datetime.now() > entry['expires_at']:
+            if entry["expires_at"] and datetime.now() > entry["expires_at"]:
                 os.remove(path)
                 return None
 
-            return entry['value']
+            return entry["value"]
         except Exception:
             return None
 
@@ -4820,13 +4790,13 @@ class DiskCache(CacheBackend):
             expires_at = datetime.now() + timedelta(seconds=ttl)
 
         entry = {
-            'value': value,
-            'expires_at': expires_at,
-            'created_at': datetime.now(),
+            "value": value,
+            "expires_at": expires_at,
+            "created_at": datetime.now(),
         }
 
         path = self._get_path(key)
-        with open(path, 'wb') as f:
+        with open(path, "wb") as f:
             pickle.dump(entry, f)
 
     def delete(self, key: str) -> bool:
@@ -4844,7 +4814,7 @@ class DiskCache(CacheBackend):
         import os
         import glob
 
-        for file_path in glob.glob(os.path.join(self.cache_dir, '*.cache')):
+        for file_path in glob.glob(os.path.join(self.cache_dir, "*.cache")):
             os.remove(file_path)
 
 
@@ -4861,9 +4831,9 @@ def make_cache_key(func_name: str, args: tuple, kwargs: dict) -> str:
     """
     # Create a deterministic key from arguments
     key_data = {
-        'func': func_name,
-        'args': args,
-        'kwargs': sorted(kwargs.items()),
+        "func": func_name,
+        "args": args,
+        "kwargs": sorted(kwargs.items()),
     }
 
     # Serialize to JSON for hashing
@@ -5024,11 +4994,11 @@ class CacheStats:
             Statistics dictionary
         """
         return {
-            'hits': self.hits,
-            'misses': self.misses,
-            'sets': self.sets,
-            'hit_rate': self.hit_rate(),
-            'total_requests': self.hits + self.misses,
+            "hits": self.hits,
+            "misses": self.misses,
+            "sets": self.sets,
+            "hit_rate": self.hit_rate(),
+            "total_requests": self.hits + self.misses,
         }
 
 
@@ -5066,10 +5036,10 @@ from uf.rjsf_config import RjsfFieldConfig
 
 
 # Attribute names for storing metadata
-_UI_CONFIG_ATTR = '__uf_ui_config__'
-_GROUP_ATTR = '__uf_group__'
-_FIELD_CONFIGS_ATTR = '__uf_field_configs__'
-_HIDDEN_ATTR = '__uf_hidden__'
+_UI_CONFIG_ATTR = "__uf_ui_config__"
+_GROUP_ATTR = "__uf_group__"
+_FIELD_CONFIGS_ATTR = "__uf_field_configs__"
+_HIDDEN_ATTR = "__uf_hidden__"
 
 
 def ui_config(
@@ -5111,13 +5081,13 @@ def ui_config(
 
     def decorator(func: Callable) -> Callable:
         config = {
-            'title': title,
-            'description': description,
-            'group': group,
-            'fields': fields or {},
-            'hidden': hidden,
-            'icon': icon,
-            'order': order if order is not None else 0,
+            "title": title,
+            "description": description,
+            "group": group,
+            "fields": fields or {},
+            "hidden": hidden,
+            "icon": icon,
+            "order": order if order is not None else 0,
         }
 
         setattr(func, _UI_CONFIG_ATTR, config)
@@ -5246,7 +5216,7 @@ def get_group(func: Callable) -> Optional[str]:
     """
     config = get_ui_config(func)
     if config:
-        return config.get('group')
+        return config.get("group")
     return getattr(func, _GROUP_ATTR, None)
 
 
@@ -5266,7 +5236,7 @@ def get_field_configs(func: Callable) -> dict[str, RjsfFieldConfig]:
     """
     config = get_ui_config(func)
     if config:
-        return config.get('fields', {})
+        return config.get("fields", {})
     return getattr(func, _FIELD_CONFIGS_ATTR, {})
 
 
@@ -5286,7 +5256,7 @@ def is_hidden(func: Callable) -> bool:
     """
     config = get_ui_config(func)
     if config:
-        return config.get('hidden', False)
+        return config.get("hidden", False)
     return getattr(func, _HIDDEN_ATTR, False)
 
 
@@ -5309,15 +5279,15 @@ def with_example(*example_args, **example_kwargs):
     """
 
     def decorator(func: Callable) -> Callable:
-        setattr(func, '__uf_example_args__', example_args)
-        setattr(func, '__uf_example_kwargs__', example_kwargs)
+        setattr(func, "__uf_example_args__", example_args)
+        setattr(func, "__uf_example_kwargs__", example_kwargs)
 
         @wraps(func)
         def wrapper(*args, **kwargs):
             return func(*args, **kwargs)
 
-        setattr(wrapper, '__uf_example_args__', example_args)
-        setattr(wrapper, '__uf_example_kwargs__', example_kwargs)
+        setattr(wrapper, "__uf_example_args__", example_args)
+        setattr(wrapper, "__uf_example_kwargs__", example_kwargs)
 
         return wrapper
 
@@ -5339,8 +5309,8 @@ def get_example(func: Callable) -> Optional[tuple[tuple, dict]]:
         ...     args, kwargs = example
         ...     result = my_function(*args, **kwargs)
     """
-    args = getattr(func, '__uf_example_args__', None)
-    kwargs = getattr(func, '__uf_example_kwargs__', None)
+    args = getattr(func, "__uf_example_args__", None)
+    kwargs = getattr(func, "__uf_example_kwargs__", None)
 
     if args is not None or kwargs is not None:
         return (args or (), kwargs or {})
@@ -5364,8 +5334,8 @@ def deprecated(message: Optional[str] = None):
     """
 
     def decorator(func: Callable) -> Callable:
-        setattr(func, '__uf_deprecated__', True)
-        setattr(func, '__uf_deprecated_message__', message)
+        setattr(func, "__uf_deprecated__", True)
+        setattr(func, "__uf_deprecated_message__", message)
 
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -5375,8 +5345,8 @@ def deprecated(message: Optional[str] = None):
             warnings.warn(msg, DeprecationWarning, stacklevel=2)
             return func(*args, **kwargs)
 
-        setattr(wrapper, '__uf_deprecated__', True)
-        setattr(wrapper, '__uf_deprecated_message__', message)
+        setattr(wrapper, "__uf_deprecated__", True)
+        setattr(wrapper, "__uf_deprecated_message__", message)
 
         return wrapper
 
@@ -5407,17 +5377,17 @@ def requires_auth(
     """
 
     def decorator(func: Callable) -> Callable:
-        setattr(func, '__uf_requires_auth__', True)
-        setattr(func, '__uf_required_roles__', roles or [])
-        setattr(func, '__uf_required_permissions__', permissions or [])
+        setattr(func, "__uf_requires_auth__", True)
+        setattr(func, "__uf_required_roles__", roles or [])
+        setattr(func, "__uf_required_permissions__", permissions or [])
 
         @wraps(func)
         def wrapper(*args, **kwargs):
             return func(*args, **kwargs)
 
-        setattr(wrapper, '__uf_requires_auth__', True)
-        setattr(wrapper, '__uf_required_roles__', roles or [])
-        setattr(wrapper, '__uf_required_permissions__', permissions or [])
+        setattr(wrapper, "__uf_requires_auth__", True)
+        setattr(wrapper, "__uf_required_roles__", roles or [])
+        setattr(wrapper, "__uf_required_permissions__", permissions or [])
 
         return wrapper
 
@@ -5444,13 +5414,13 @@ def rate_limit(calls: int, period: int):
     """
 
     def decorator(func: Callable) -> Callable:
-        setattr(func, '__uf_rate_limit__', {'calls': calls, 'period': period})
+        setattr(func, "__uf_rate_limit__", {"calls": calls, "period": period})
 
         @wraps(func)
         def wrapper(*args, **kwargs):
             return func(*args, **kwargs)
 
-        setattr(wrapper, '__uf_rate_limit__', {'calls': calls, 'period': period})
+        setattr(wrapper, "__uf_rate_limit__", {"calls": calls, "period": period})
 
         return wrapper
 
@@ -5548,7 +5518,7 @@ class FieldDependency:
         if callable(self.condition):
             # For callable conditions, we need to handle specific cases
             # This is a simplified version - complex conditions may need custom handling
-            condition_schema = {'properties': {self.source_field: {}}}
+            condition_schema = {"properties": {self.source_field: {}}}
         else:
             condition_schema = self.condition
 
@@ -5558,13 +5528,13 @@ class FieldDependency:
             self._action_to_schema(self.else_action) if self.else_action else None
         )
 
-        result = {'if': condition_schema}
+        result = {"if": condition_schema}
 
         if then_schema:
-            result['then'] = then_schema
+            result["then"] = then_schema
 
         if else_schema:
-            result['else'] = else_schema
+            result["else"] = else_schema
 
         return result
 
@@ -5583,7 +5553,7 @@ class FieldDependency:
         elif action == DependencyAction.HIDE:
             return {}
         elif action == DependencyAction.REQUIRE:
-            return {'required': [self.target_field]}
+            return {"required": [self.target_field]}
         elif action == DependencyAction.OPTIONAL:
             return {}
         else:
@@ -5599,9 +5569,9 @@ class FieldDependency:
         ui_deps = {}
 
         if self.action == DependencyAction.HIDE:
-            ui_deps[self.target_field] = {'ui:widget': 'hidden'}
+            ui_deps[self.target_field] = {"ui:widget": "hidden"}
         elif self.action == DependencyAction.DISABLE:
-            ui_deps[self.target_field] = {'ui:disabled': True}
+            ui_deps[self.target_field] = {"ui:disabled": True}
 
         return ui_deps
 
@@ -5624,7 +5594,7 @@ class DependencyBuilder:
         self._current_field: Optional[str] = None
         self._current_condition: Optional[Callable] = None
 
-    def when(self, field_name: str) -> 'DependencyBuilder':
+    def when(self, field_name: str) -> "DependencyBuilder":
         """Start a dependency condition on a field.
 
         Args:
@@ -5637,7 +5607,7 @@ class DependencyBuilder:
         self._current_condition = None
         return self
 
-    def equals(self, value: Any) -> 'DependencyBuilder':
+    def equals(self, value: Any) -> "DependencyBuilder":
         """Condition: field equals value.
 
         Args:
@@ -5649,7 +5619,7 @@ class DependencyBuilder:
         self._current_condition = lambda v: v == value
         return self
 
-    def not_equals(self, value: Any) -> 'DependencyBuilder':
+    def not_equals(self, value: Any) -> "DependencyBuilder":
         """Condition: field does not equal value.
 
         Args:
@@ -5661,7 +5631,7 @@ class DependencyBuilder:
         self._current_condition = lambda v: v != value
         return self
 
-    def greater_than(self, value: Any) -> 'DependencyBuilder':
+    def greater_than(self, value: Any) -> "DependencyBuilder":
         """Condition: field is greater than value.
 
         Args:
@@ -5673,7 +5643,7 @@ class DependencyBuilder:
         self._current_condition = lambda v: v > value
         return self
 
-    def less_than(self, value: Any) -> 'DependencyBuilder':
+    def less_than(self, value: Any) -> "DependencyBuilder":
         """Condition: field is less than value.
 
         Args:
@@ -5685,7 +5655,7 @@ class DependencyBuilder:
         self._current_condition = lambda v: v < value
         return self
 
-    def is_truthy(self) -> 'DependencyBuilder':
+    def is_truthy(self) -> "DependencyBuilder":
         """Condition: field is truthy.
 
         Returns:
@@ -5694,7 +5664,7 @@ class DependencyBuilder:
         self._current_condition = lambda v: bool(v)
         return self
 
-    def is_falsy(self) -> 'DependencyBuilder':
+    def is_falsy(self) -> "DependencyBuilder":
         """Condition: field is falsy.
 
         Returns:
@@ -5703,7 +5673,7 @@ class DependencyBuilder:
         self._current_condition = lambda v: not bool(v)
         return self
 
-    def in_list(self, values: list) -> 'DependencyBuilder':
+    def in_list(self, values: list) -> "DependencyBuilder":
         """Condition: field value is in list.
 
         Args:
@@ -5715,7 +5685,7 @@ class DependencyBuilder:
         self._current_condition = lambda v: v in values
         return self
 
-    def custom(self, condition: Callable[[Any], bool]) -> 'DependencyBuilder':
+    def custom(self, condition: Callable[[Any], bool]) -> "DependencyBuilder":
         """Condition: custom callable.
 
         Args:
@@ -5727,7 +5697,7 @@ class DependencyBuilder:
         self._current_condition = condition
         return self
 
-    def show(self, target_field: str) -> 'DependencyBuilder':
+    def show(self, target_field: str) -> "DependencyBuilder":
         """Action: show target field.
 
         Args:
@@ -5738,7 +5708,7 @@ class DependencyBuilder:
         """
         return self._add_dependency(target_field, DependencyAction.SHOW)
 
-    def hide(self, target_field: str) -> 'DependencyBuilder':
+    def hide(self, target_field: str) -> "DependencyBuilder":
         """Action: hide target field.
 
         Args:
@@ -5749,7 +5719,7 @@ class DependencyBuilder:
         """
         return self._add_dependency(target_field, DependencyAction.HIDE)
 
-    def enable(self, target_field: str) -> 'DependencyBuilder':
+    def enable(self, target_field: str) -> "DependencyBuilder":
         """Action: enable target field.
 
         Args:
@@ -5760,7 +5730,7 @@ class DependencyBuilder:
         """
         return self._add_dependency(target_field, DependencyAction.ENABLE)
 
-    def disable(self, target_field: str) -> 'DependencyBuilder':
+    def disable(self, target_field: str) -> "DependencyBuilder":
         """Action: disable target field.
 
         Args:
@@ -5771,7 +5741,7 @@ class DependencyBuilder:
         """
         return self._add_dependency(target_field, DependencyAction.DISABLE)
 
-    def require(self, target_field: str) -> 'DependencyBuilder':
+    def require(self, target_field: str) -> "DependencyBuilder":
         """Action: make target field required.
 
         Args:
@@ -5782,7 +5752,7 @@ class DependencyBuilder:
         """
         return self._add_dependency(target_field, DependencyAction.REQUIRE)
 
-    def make_optional(self, target_field: str) -> 'DependencyBuilder':
+    def make_optional(self, target_field: str) -> "DependencyBuilder":
         """Action: make target field optional.
 
         Args:
@@ -5795,7 +5765,7 @@ class DependencyBuilder:
 
     def _add_dependency(
         self, target_field: str, action: DependencyAction
-    ) -> 'DependencyBuilder':
+    ) -> "DependencyBuilder":
         """Add a dependency to the list.
 
         Args:
@@ -5850,21 +5820,24 @@ def add_field_dependencies(
     """
     # This would typically be called during spec generation
     # For now, return a structure that can be merged
-    schema_additions = {'allOf': []}
+    schema_additions = {"allOf": []}
     ui_schema_additions = {}
 
     for dep in dependencies:
         # Add JSON Schema dependencies
         schema_dep = dep.to_json_schema()
         if schema_dep:
-            schema_additions['allOf'].append(schema_dep)
+            schema_additions["allOf"].append(schema_dep)
 
         # Add UI Schema dependencies
         ui_dep = dep.to_ui_schema()
         if ui_dep:
             ui_schema_additions.update(ui_dep)
 
-    return {'schema_additions': schema_additions, 'ui_schema_additions': ui_schema_additions}
+    return {
+        "schema_additions": schema_additions,
+        "ui_schema_additions": ui_schema_additions,
+    }
 
 
 def with_dependencies(*dependencies: FieldDependency):
@@ -5888,13 +5861,13 @@ def with_dependencies(*dependencies: FieldDependency):
     from functools import wraps
 
     def decorator(func: Callable) -> Callable:
-        setattr(func, '__uf_field_dependencies__', list(dependencies))
+        setattr(func, "__uf_field_dependencies__", list(dependencies))
 
         @wraps(func)
         def wrapper(*args, **kwargs):
             return func(*args, **kwargs)
 
-        setattr(wrapper, '__uf_field_dependencies__', list(dependencies))
+        setattr(wrapper, "__uf_field_dependencies__", list(dependencies))
 
         return wrapper
 
@@ -5910,7 +5883,7 @@ def get_field_dependencies(func: Callable) -> list[FieldDependency]:
     Returns:
         List of FieldDependency objects
     """
-    return getattr(func, '__uf_field_dependencies__', [])
+    return getattr(func, "__uf_field_dependencies__", [])
 ```
 
 ## uf/history.py
@@ -5971,16 +5944,16 @@ class FunctionCall:
             Dictionary representation
         """
         return {
-            'func_name': self.func_name,
-            'params': self.params,
-            'result': self.result if self.success else None,
-            'timestamp': self.timestamp.isoformat(),
-            'success': self.success,
-            'error': self.error,
+            "func_name": self.func_name,
+            "params": self.params,
+            "result": self.result if self.success else None,
+            "timestamp": self.timestamp.isoformat(),
+            "success": self.success,
+            "error": self.error,
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'FunctionCall':
+    def from_dict(cls, data: dict) -> "FunctionCall":
         """Create from dictionary.
 
         Args:
@@ -5990,14 +5963,14 @@ class FunctionCall:
             FunctionCall instance
         """
         call = cls(
-            func_name=data['func_name'],
-            params=data['params'],
-            result=data.get('result'),
-            success=data.get('success', True),
-            error=data.get('error'),
+            func_name=data["func_name"],
+            params=data["params"],
+            result=data.get("result"),
+            success=data.get("success", True),
+            error=data.get("error"),
         )
-        if 'timestamp' in data:
-            call.timestamp = datetime.fromisoformat(data['timestamp'])
+        if "timestamp" in data:
+            call.timestamp = datetime.fromisoformat(data["timestamp"])
         return call
 
 
@@ -6048,7 +6021,7 @@ class CallHistory:
 
         # Trim to max size
         if len(self._history[func_name]) > self.max_size:
-            self._history[func_name] = self._history[func_name][-self.max_size:]
+            self._history[func_name] = self._history[func_name][-self.max_size :]
 
     def get_recent(self, func_name: str, limit: int = 10) -> list[FunctionCall]:
         """Get recent calls for a function.
@@ -6101,7 +6074,7 @@ class CallHistory:
         }
 
     @classmethod
-    def from_dict(cls, data: dict, max_size: int = 100) -> 'CallHistory':
+    def from_dict(cls, data: dict, max_size: int = 100) -> "CallHistory":
         """Create from dictionary.
 
         Args:
@@ -6160,15 +6133,15 @@ class Preset:
             Dictionary representation
         """
         return {
-            'name': self.name,
-            'func_name': self.func_name,
-            'params': self.params,
-            'description': self.description,
-            'created_at': self.created_at.isoformat(),
+            "name": self.name,
+            "func_name": self.func_name,
+            "params": self.params,
+            "description": self.description,
+            "created_at": self.created_at.isoformat(),
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'Preset':
+    def from_dict(cls, data: dict) -> "Preset":
         """Create from dictionary.
 
         Args:
@@ -6178,13 +6151,13 @@ class Preset:
             Preset instance
         """
         preset = cls(
-            name=data['name'],
-            func_name=data['func_name'],
-            params=data['params'],
-            description=data.get('description', ''),
+            name=data["name"],
+            func_name=data["func_name"],
+            params=data["params"],
+            description=data.get("description", ""),
         )
-        if 'created_at' in data:
-            preset.created_at = datetime.fromisoformat(data['created_at'])
+        if "created_at" in data:
+            preset.created_at = datetime.fromisoformat(data["created_at"])
         return preset
 
 
@@ -6276,14 +6249,13 @@ class PresetManager:
         """
         return {
             func_name: {
-                preset_name: preset.to_dict()
-                for preset_name, preset in presets.items()
+                preset_name: preset.to_dict() for preset_name, preset in presets.items()
             }
             for func_name, presets in self._presets.items()
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'PresetManager':
+    def from_dict(cls, data: dict) -> "PresetManager":
         """Create from dictionary.
 
         Args:
@@ -6343,9 +6315,7 @@ class HistoryManager:
         """
         self.history.record(func_name, params, result, success, error)
 
-    def get_recent_calls(
-        self, func_name: str, limit: int = 10
-    ) -> list[FunctionCall]:
+    def get_recent_calls(self, func_name: str, limit: int = 10) -> list[FunctionCall]:
         """Get recent calls.
 
         Args:
@@ -6407,15 +6377,15 @@ class HistoryManager:
             filepath: Path to save to
         """
         data = {
-            'history': self.history.to_dict(),
-            'presets': self.presets.to_dict(),
+            "history": self.history.to_dict(),
+            "presets": self.presets.to_dict(),
         }
 
-        with open(filepath, 'w') as f:
+        with open(filepath, "w") as f:
             json.dump(data, f, indent=2)
 
     @classmethod
-    def load_from_file(cls, filepath: str, max_history: int = 100) -> 'HistoryManager':
+    def load_from_file(cls, filepath: str, max_history: int = 100) -> "HistoryManager":
         """Load from file.
 
         Args:
@@ -6425,12 +6395,12 @@ class HistoryManager:
         Returns:
             HistoryManager instance
         """
-        with open(filepath, 'r') as f:
+        with open(filepath, "r") as f:
             data = json.load(f)
 
         manager = cls(max_history=max_history)
-        manager.history = CallHistory.from_dict(data.get('history', {}), max_history)
-        manager.presets = PresetManager.from_dict(data.get('presets', {}))
+        manager.history = CallHistory.from_dict(data.get("history", {}), max_history)
+        manager.presets = PresetManager.from_dict(data.get("presets", {}))
 
         return manager
 
@@ -6519,76 +6489,70 @@ def function_to_openapi_operation(func: Callable, path: str = None) -> dict:
     doc = inspect.getdoc(func) or ""
 
     # Parse docstring for description
-    lines = doc.split('\n')
+    lines = doc.split("\n")
     summary = lines[0] if lines else func.__name__
-    description = '\n'.join(lines[1:]).strip() if len(lines) > 1 else summary
+    description = "\n".join(lines[1:]).strip() if len(lines) > 1 else summary
 
     # Build parameters from signature
     parameters = []
     request_body = None
 
     type_map = {
-        int: 'integer',
-        float: 'number',
-        str: 'string',
-        bool: 'boolean',
-        list: 'array',
-        dict: 'object',
+        int: "integer",
+        float: "number",
+        str: "string",
+        bool: "boolean",
+        list: "array",
+        dict: "object",
     }
 
     for param_name, param in sig.parameters.items():
-        param_type = 'string'  # default
+        param_type = "string"  # default
 
         if param.annotation != inspect.Parameter.empty:
             py_type = param.annotation
             # Handle Optional types
-            if hasattr(py_type, '__origin__'):
+            if hasattr(py_type, "__origin__"):
                 if py_type.__origin__ is type(Optional):
                     py_type = py_type.__args__[0]
 
-            param_type = type_map.get(py_type, 'string')
+            param_type = type_map.get(py_type, "string")
 
         param_schema = {
-            'type': param_type,
+            "type": param_type,
         }
 
         # Check if required
         required = param.default == inspect.Parameter.empty
 
-        parameters.append({
-            'name': param_name,
-            'in': 'query',
-            'required': required,
-            'schema': param_schema,
-        })
+        parameters.append(
+            {
+                "name": param_name,
+                "in": "query",
+                "required": required,
+                "schema": param_schema,
+            }
+        )
 
     operation = {
-        'summary': summary,
-        'description': description,
-        'parameters': parameters,
-        'responses': {
-            '200': {
-                'description': 'Successful response',
-                'content': {
-                    'application/json': {
-                        'schema': {'type': 'object'}
-                    }
-                }
+        "summary": summary,
+        "description": description,
+        "parameters": parameters,
+        "responses": {
+            "200": {
+                "description": "Successful response",
+                "content": {"application/json": {"schema": {"type": "object"}}},
             },
-            '400': {
-                'description': 'Bad request'
-            },
-            '500': {
-                'description': 'Internal server error'
-            }
-        }
+            "400": {"description": "Bad request"},
+            "500": {"description": "Internal server error"},
+        },
     }
 
     # Add tags if function has group
-    if hasattr(func, '__uf_ui_config__'):
+    if hasattr(func, "__uf_ui_config__"):
         config = func.__uf_ui_config__
-        if config.get('group'):
-            operation['tags'] = [config['group']]
+        if config.get("group"):
+            operation["tags"] = [config["group"]]
 
     return operation
 
@@ -6613,44 +6577,44 @@ def generate_openapi_spec(
         OpenAPI specification dictionary
     """
     if servers is None:
-        servers = [{'url': '/'}]
+        servers = [{"url": "/"}]
 
     paths = {}
     tags = set()
 
     for func in funcs:
         func_name = func.__name__
-        path = f'/{func_name}'
+        path = f"/{func_name}"
 
         operation = function_to_openapi_operation(func, path)
 
         # Collect tags
-        if 'tags' in operation:
-            tags.update(operation['tags'])
+        if "tags" in operation:
+            tags.update(operation["tags"])
 
         paths[path] = {
-            'post': operation  # Use POST for form submissions
+            "post": operation  # Use POST for form submissions
         }
 
     spec = {
-        'openapi': '3.0.0',
-        'info': {
-            'title': title,
-            'version': version,
-            'description': description,
+        "openapi": "3.0.0",
+        "info": {
+            "title": title,
+            "version": version,
+            "description": description,
         },
-        'servers': servers,
-        'paths': paths,
+        "servers": servers,
+        "paths": paths,
     }
 
     # Add tags
     if tags:
-        spec['tags'] = [{'name': tag} for tag in sorted(tags)]
+        spec["tags"] = [{"name": tag} for tag in sorted(tags)]
 
     return spec
 
 
-def swagger_ui_html(openapi_url: str = '/openapi.json') -> str:
+def swagger_ui_html(openapi_url: str = "/openapi.json") -> str:
     """Generate Swagger UI HTML.
 
     Args:
@@ -6689,7 +6653,7 @@ def swagger_ui_html(openapi_url: str = '/openapi.json') -> str:
     return html
 
 
-def redoc_ui_html(openapi_url: str = '/openapi.json') -> str:
+def redoc_ui_html(openapi_url: str = "/openapi.json") -> str:
     """Generate ReDoc UI HTML.
 
     Args:
@@ -6730,23 +6694,25 @@ def add_openapi_routes(app: Any, funcs: list[Callable], **spec_kwargs) -> None:
     spec = generate_openapi_spec(funcs, **spec_kwargs)
 
     # Detect framework
-    is_bottle = hasattr(app, 'route')
+    is_bottle = hasattr(app, "route")
 
     if is_bottle:
-        @app.route('/openapi.json')
+
+        @app.route("/openapi.json")
         def openapi_spec():
             """Return OpenAPI spec."""
             import json
             from bottle import response
-            response.content_type = 'application/json'
+
+            response.content_type = "application/json"
             return json.dumps(spec)
 
-        @app.route('/docs')
+        @app.route("/docs")
         def swagger_ui():
             """Return Swagger UI."""
             return swagger_ui_html()
 
-        @app.route('/redoc')
+        @app.route("/redoc")
         def redoc_ui():
             """Return ReDoc UI."""
             return redoc_ui_html()
@@ -6754,17 +6720,17 @@ def add_openapi_routes(app: Any, funcs: list[Callable], **spec_kwargs) -> None:
         # FastAPI
         from fastapi.responses import JSONResponse, HTMLResponse
 
-        @app.get('/openapi.json')
+        @app.get("/openapi.json")
         async def openapi_spec():
             """Return OpenAPI spec."""
             return JSONResponse(content=spec)
 
-        @app.get('/docs', response_class=HTMLResponse)
+        @app.get("/docs", response_class=HTMLResponse)
         async def swagger_ui():
             """Return Swagger UI."""
             return swagger_ui_html()
 
-        @app.get('/redoc', response_class=HTMLResponse)
+        @app.get("/redoc", response_class=HTMLResponse)
         async def redoc_ui():
             """Return ReDoc UI."""
             return redoc_ui_html()
@@ -6803,7 +6769,7 @@ class OpenAPIConfig:
         self.title = title
         self.version = version
         self.description = description
-        self.servers = servers or [{'url': '/'}]
+        self.servers = servers or [{"url": "/"}]
         self.enable_swagger = enable_swagger
         self.enable_redoc = enable_redoc
 
@@ -6814,12 +6780,12 @@ class OpenAPIConfig:
             Configuration dictionary
         """
         return {
-            'title': self.title,
-            'version': self.version,
-            'description': self.description,
-            'servers': self.servers,
-            'enable_swagger': self.enable_swagger,
-            'enable_redoc': self.enable_redoc,
+            "title": self.title,
+            "version": self.version,
+            "description": self.description,
+            "servers": self.servers,
+            "enable_swagger": self.enable_swagger,
+            "enable_redoc": self.enable_redoc,
         }
 ```
 
@@ -6865,7 +6831,7 @@ class FunctionGroup:
     order: int = 0
     collapsed: bool = False
 
-    def add_function(self, func: Callable) -> 'FunctionGroup':
+    def add_function(self, func: Callable) -> "FunctionGroup":
         """Add a function to this group.
 
         Args:
@@ -6947,7 +6913,7 @@ class FunctionOrganizer:
         self._groups.append(func_group)
         return func_group
 
-    def add_to_group(self, group_name: str, func: Callable) -> 'FunctionOrganizer':
+    def add_to_group(self, group_name: str, func: Callable) -> "FunctionOrganizer":
         """Add a function to an existing group.
 
         Args:
@@ -6967,7 +6933,7 @@ class FunctionOrganizer:
 
         raise ValueError(f"Group '{group_name}' not found")
 
-    def add_ungrouped(self, func: Callable) -> 'FunctionOrganizer':
+    def add_ungrouped(self, func: Callable) -> "FunctionOrganizer":
         """Add a function without a group.
 
         Args:
@@ -7022,17 +6988,17 @@ class FunctionOrganizer:
             >>> # Can be used in templates or APIs
         """
         return {
-            'groups': [
+            "groups": [
                 {
-                    'name': group.name,
-                    'description': group.description,
-                    'icon': group.icon,
-                    'order': group.order,
-                    'collapsed': group.collapsed,
-                    'functions': [
+                    "name": group.name,
+                    "description": group.description,
+                    "icon": group.icon,
+                    "order": group.order,
+                    "collapsed": group.collapsed,
+                    "functions": [
                         {
-                            'name': func.__name__,
-                            'description': func.__doc__ or '',
+                            "name": func.__name__,
+                            "description": func.__doc__ or "",
                         }
                         for func in group.funcs
                     ],
@@ -7101,22 +7067,23 @@ def _add_group_routes(app, organizer: FunctionOrganizer):
         organizer: FunctionOrganizer instance
     """
     # Detect framework
-    is_bottle = hasattr(app, 'route')
+    is_bottle = hasattr(app, "route")
 
     if is_bottle:
-        @app.route('/api/groups')
+
+        @app.route("/api/groups")
         def get_groups():
             """Get function group organization."""
             import json
             from bottle import response
 
-            response.content_type = 'application/json'
+            response.content_type = "application/json"
             return json.dumps(organizer.to_dict())
     else:
         # FastAPI
         from fastapi.responses import JSONResponse
 
-        @app.get('/api/groups')
+        @app.get("/api/groups")
         async def get_groups():
             """Get function group organization."""
             return JSONResponse(content=organizer.to_dict())
@@ -7156,14 +7123,14 @@ def auto_group_by_prefix(
             prefix = name.split(separator)[0]
             groups_dict[prefix].append(func)
         else:
-            groups_dict['other'].append(func)
+            groups_dict["other"].append(func)
 
     # Create organizer
     organizer = FunctionOrganizer()
 
     for group_name, group_funcs in sorted(groups_dict.items()):
         # Capitalize group name
-        display_name = group_name.replace('_', ' ').title()
+        display_name = group_name.replace("_", " ").title()
 
         organizer.group(
             display_name,
@@ -7195,8 +7162,8 @@ def auto_group_by_module(funcs: Iterable[Callable]) -> FunctionOrganizer:
     for func in funcs:
         module = func.__module__
         # Get last part of module name
-        if '.' in module:
-            module_name = module.split('.')[-1]
+        if "." in module:
+            module_name = module.split(".")[-1]
         else:
             module_name = module
 
@@ -7206,7 +7173,7 @@ def auto_group_by_module(funcs: Iterable[Callable]) -> FunctionOrganizer:
     organizer = FunctionOrganizer()
 
     for module_name, group_funcs in sorted(groups_dict.items()):
-        display_name = module_name.replace('_', ' ').title()
+        display_name = module_name.replace("_", " ").title()
 
         organizer.group(
             display_name,
@@ -7217,7 +7184,9 @@ def auto_group_by_module(funcs: Iterable[Callable]) -> FunctionOrganizer:
     return organizer
 
 
-def auto_group_by_tag(funcs: Iterable[Callable], tag_attr: str = '__uf_group__') -> FunctionOrganizer:
+def auto_group_by_tag(
+    funcs: Iterable[Callable], tag_attr: str = "__uf_group__"
+) -> FunctionOrganizer:
     """Automatically group functions by a tag attribute.
 
     Functions can be tagged with a group name using an attribute.
@@ -7241,7 +7210,7 @@ def auto_group_by_tag(funcs: Iterable[Callable], tag_attr: str = '__uf_group__')
     groups_dict = defaultdict(list)
 
     for func in funcs:
-        tag = getattr(func, tag_attr, 'Other')
+        tag = getattr(func, tag_attr, "Other")
         groups_dict[tag].append(func)
 
     # Create organizer
@@ -7277,6 +7246,7 @@ def is_pydantic_model(obj: Any) -> bool:
     """
     try:
         from pydantic import BaseModel
+
         if inspect.isclass(obj):
             return issubclass(obj, BaseModel)
         return isinstance(obj, BaseModel)
@@ -7379,37 +7349,37 @@ def create_pydantic_spec(func: Callable) -> Optional[dict]:
         schema = pydantic_model_to_json_schema(model_class)
 
         # Clean up schema
-        if '$defs' in schema:
-            schema.pop('$defs')
+        if "$defs" in schema:
+            schema.pop("$defs")
 
         return {
-            'schema': schema,
-            'uiSchema': {},
-            'pydantic_model': model_class,
-            'param_name': param_name,
+            "schema": schema,
+            "uiSchema": {},
+            "pydantic_model": model_class,
+            "param_name": param_name,
         }
 
     # Multiple Pydantic parameters - combine schemas
     combined_schema = {
-        'type': 'object',
-        'properties': {},
-        'required': [],
-        'title': func.__name__,
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "title": func.__name__,
     }
 
     for param_name, model_class in pydantic_params.items():
         model_schema = pydantic_model_to_json_schema(model_class)
-        combined_schema['properties'][param_name] = model_schema
+        combined_schema["properties"][param_name] = model_schema
 
         # Add to required if no default
         sig = inspect.signature(func)
         if sig.parameters[param_name].default == inspect.Parameter.empty:
-            combined_schema['required'].append(param_name)
+            combined_schema["required"].append(param_name)
 
     return {
-        'schema': combined_schema,
-        'uiSchema': {},
-        'pydantic_models': pydantic_params,
+        "schema": combined_schema,
+        "uiSchema": {},
+        "pydantic_models": pydantic_params,
     }
 
 
@@ -7494,9 +7464,7 @@ def wrap_pydantic_function(func: Callable) -> Callable:
             if param_name in pydantic_params:
                 model_class = pydantic_params[param_name]
                 if isinstance(value, dict):
-                    converted_kwargs[param_name] = dict_to_pydantic(
-                        value, model_class
-                    )
+                    converted_kwargs[param_name] = dict_to_pydantic(value, model_class)
                 else:
                     converted_kwargs[param_name] = value
             else:
@@ -7535,24 +7503,33 @@ def extract_field_validators(model_class) -> dict:
 
     try:
         # Pydantic v2
-        if hasattr(model_class, 'model_fields'):
+        if hasattr(model_class, "model_fields"):
             for field_name, field_info in model_class.model_fields.items():
                 validator_info = {
-                    'required': field_info.is_required(),
-                    'default': field_info.default if field_info.default is not None else None,
+                    "required": field_info.is_required(),
+                    "default": field_info.default
+                    if field_info.default is not None
+                    else None,
                 }
 
                 # Extract constraints
-                if hasattr(field_info, 'constraints'):
+                if hasattr(field_info, "constraints"):
                     constraints = {}
-                    for constraint in ['gt', 'ge', 'lt', 'le', 'min_length', 'max_length']:
+                    for constraint in [
+                        "gt",
+                        "ge",
+                        "lt",
+                        "le",
+                        "min_length",
+                        "max_length",
+                    ]:
                         if hasattr(field_info, constraint):
                             val = getattr(field_info, constraint)
                             if val is not None:
                                 constraints[constraint] = val
 
                     if constraints:
-                        validator_info['constraints'] = constraints
+                        validator_info["constraints"] = constraints
 
                 validators[field_name] = validator_info
     except Exception:
@@ -7574,19 +7551,19 @@ def pydantic_error_to_user_friendly(error) -> dict:
     try:
         from pydantic import ValidationError
     except ImportError:
-        return {'error': str(error)}
+        return {"error": str(error)}
 
     if not isinstance(error, ValidationError):
-        return {'error': str(error)}
+        return {"error": str(error)}
 
     field_errors = {}
 
     for err in error.errors():
-        field = '.'.join(str(loc) for loc in err['loc'])
-        message = err['msg']
+        field = ".".join(str(loc) for loc in err["loc"])
+        message = err["msg"]
         field_errors[field] = message
 
-    return {'field_errors': field_errors}
+    return {"field_errors": field_errors}
 
 
 class PydanticRegistry:
@@ -7704,9 +7681,9 @@ class JsonRenderer(ResultRenderer):
     def render(self, result: Any) -> dict:
         """Render as formatted JSON."""
         return {
-            'type': 'json',
-            'data': result,
-            'options': {'indent': 2},
+            "type": "json",
+            "data": result,
+            "options": {"indent": 2},
         }
 
 
@@ -7724,16 +7701,16 @@ class TableRenderer(ResultRenderer):
     def render(self, result: Any) -> dict:
         """Render as table."""
         if not result:
-            return {'type': 'table', 'data': [], 'columns': []}
+            return {"type": "table", "data": [], "columns": []}
 
         # Extract columns from first item
         columns = list(result[0].keys())
 
         return {
-            'type': 'table',
-            'data': result,
-            'columns': columns,
-            'options': {'sortable': True, 'searchable': True},
+            "type": "table",
+            "data": result,
+            "columns": columns,
+            "options": {"sortable": True, "searchable": True},
         }
 
 
@@ -7744,6 +7721,7 @@ class DataFrameRenderer(ResultRenderer):
         """Can render pandas DataFrame."""
         try:
             import pandas as pd
+
             return isinstance(result, pd.DataFrame)
         except ImportError:
             return False
@@ -7751,17 +7729,17 @@ class DataFrameRenderer(ResultRenderer):
     def render(self, result: Any) -> dict:
         """Render DataFrame as table."""
         # Convert to dict records
-        data = result.to_dict('records')
+        data = result.to_dict("records")
         columns = result.columns.tolist()
 
         return {
-            'type': 'dataframe',
-            'data': data,
-            'columns': columns,
-            'options': {
-                'sortable': True,
-                'searchable': True,
-                'index': result.index.tolist(),
+            "type": "dataframe",
+            "data": data,
+            "columns": columns,
+            "options": {
+                "sortable": True,
+                "searchable": True,
+                "index": result.index.tolist(),
             },
         }
 
@@ -7780,15 +7758,13 @@ class ChartRenderer(ResultRenderer):
 
         # Check if has numeric values
         first = result[0]
-        has_numeric = any(
-            isinstance(v, (int, float)) for v in first.values()
-        )
+        has_numeric = any(isinstance(v, (int, float)) for v in first.values())
         return has_numeric
 
     def render(self, result: Any) -> dict:
         """Render as chart data."""
         if not result:
-            return {'type': 'chart', 'data': []}
+            return {"type": "chart", "data": []}
 
         # Extract labels and datasets
         first = result[0]
@@ -7799,20 +7775,22 @@ class ChartRenderer(ResultRenderer):
         datasets = []
 
         for value_key in value_keys:
-            datasets.append({
-                'label': value_key,
-                'data': [item[value_key] for item in result],
-            })
+            datasets.append(
+                {
+                    "label": value_key,
+                    "data": [item[value_key] for item in result],
+                }
+            )
 
         return {
-            'type': 'chart',
-            'data': {
-                'labels': labels,
-                'datasets': datasets,
+            "type": "chart",
+            "data": {
+                "labels": labels,
+                "datasets": datasets,
             },
-            'options': {
-                'chart_type': 'bar',  # default, can be overridden
-                'responsive': True,
+            "options": {
+                "chart_type": "bar",  # default, can be overridden
+                "responsive": True,
             },
         }
 
@@ -7824,11 +7802,11 @@ class ImageRenderer(ResultRenderer):
         """Can render bytes that look like images."""
         if isinstance(result, bytes):
             # Check for common image headers
-            if result.startswith(b'\x89PNG'):
+            if result.startswith(b"\x89PNG"):
                 return True
-            if result.startswith(b'\xff\xd8\xff'):  # JPEG
+            if result.startswith(b"\xff\xd8\xff"):  # JPEG
                 return True
-            if result.startswith(b'GIF8'):
+            if result.startswith(b"GIF8"):
                 return True
         return False
 
@@ -7836,22 +7814,22 @@ class ImageRenderer(ResultRenderer):
         """Render image as base64."""
         import base64
 
-        b64_data = base64.b64encode(result).decode('utf-8')
+        b64_data = base64.b64encode(result).decode("utf-8")
 
         # Detect format
-        if result.startswith(b'\x89PNG'):
-            mime_type = 'image/png'
-        elif result.startswith(b'\xff\xd8\xff'):
-            mime_type = 'image/jpeg'
-        elif result.startswith(b'GIF8'):
-            mime_type = 'image/gif'
+        if result.startswith(b"\x89PNG"):
+            mime_type = "image/png"
+        elif result.startswith(b"\xff\xd8\xff"):
+            mime_type = "image/jpeg"
+        elif result.startswith(b"GIF8"):
+            mime_type = "image/gif"
         else:
-            mime_type = 'image/png'
+            mime_type = "image/png"
 
         return {
-            'type': 'image',
-            'data': f'data:{mime_type};base64,{b64_data}',
-            'options': {},
+            "type": "image",
+            "data": f"data:{mime_type};base64,{b64_data}",
+            "options": {},
         }
 
 
@@ -7995,7 +7973,7 @@ def result_renderer(renderer_type: str):
     """
 
     def decorator(func: Callable) -> Callable:
-        setattr(func, '__uf_result_renderer__', renderer_type)
+        setattr(func, "__uf_result_renderer__", renderer_type)
         return func
 
     return decorator
@@ -8010,7 +7988,7 @@ def get_result_renderer(func: Callable) -> Optional[str]:
     Returns:
         Renderer type string or None
     """
-    return getattr(func, '__uf_result_renderer__', None)
+    return getattr(func, "__uf_result_renderer__", None)
 
 
 # Custom renderer examples
@@ -8024,15 +8002,15 @@ class MarkdownRenderer(ResultRenderer):
         if not isinstance(result, str):
             return False
         # Simple heuristic: contains markdown-like syntax
-        md_indicators = ['#', '**', '*', '```', '[', '|']
+        md_indicators = ["#", "**", "*", "```", "[", "|"]
         return any(indicator in result for indicator in md_indicators)
 
     def render(self, result: Any) -> dict:
         """Render as markdown."""
         return {
-            'type': 'markdown',
-            'data': result,
-            'options': {},
+            "type": "markdown",
+            "data": result,
+            "options": {},
         }
 
 
@@ -8043,14 +8021,14 @@ class HtmlRenderer(ResultRenderer):
         """Can render strings that look like HTML."""
         if not isinstance(result, str):
             return False
-        return result.strip().startswith('<') and '>' in result
+        return result.strip().startswith("<") and ">" in result
 
     def render(self, result: Any) -> dict:
         """Render as HTML."""
         return {
-            'type': 'html',
-            'data': result,
-            'options': {'sanitize': True},  # Security: sanitize HTML
+            "type": "html",
+            "data": result,
+            "options": {"sanitize": True},  # Security: sanitize HTML
         }
 
 
@@ -8122,15 +8100,15 @@ class RjsfFieldConfig:
         patch = {}
 
         if self.format:
-            patch['format'] = self.format
+            patch["format"] = self.format
         if self.enum:
-            patch['enum'] = self.enum
+            patch["enum"] = self.enum
         if self.description:
-            patch['description'] = self.description
+            patch["description"] = self.description
         if self.title:
-            patch['title'] = self.title
+            patch["title"] = self.title
         if self.default is not None:
-            patch['default'] = self.default
+            patch["default"] = self.default
 
         return patch
 
@@ -8143,18 +8121,18 @@ class RjsfFieldConfig:
         ui_patch = {}
 
         if self.widget:
-            ui_patch['ui:widget'] = self.widget
+            ui_patch["ui:widget"] = self.widget
         if self.placeholder:
-            ui_patch['ui:placeholder'] = self.placeholder
+            ui_patch["ui:placeholder"] = self.placeholder
         if self.disabled:
-            ui_patch['ui:disabled'] = True
+            ui_patch["ui:disabled"] = True
         if self.readonly:
-            ui_patch['ui:readonly'] = True
+            ui_patch["ui:readonly"] = True
         if self.hidden:
-            ui_patch['ui:widget'] = 'hidden'
+            ui_patch["ui:widget"] = "hidden"
 
         if self.ui_options:
-            ui_patch['ui:options'] = self.ui_options
+            ui_patch["ui:options"] = self.ui_options
 
         return ui_patch
 
@@ -8178,7 +8156,7 @@ class RjsfConfigBuilder:
         self._ui_order: Optional[list[str]] = None
         self._class_names: Optional[str] = None
 
-    def field(self, param_name: str, config: RjsfFieldConfig) -> 'RjsfConfigBuilder':
+    def field(self, param_name: str, config: RjsfFieldConfig) -> "RjsfConfigBuilder":
         """Configure a specific field.
 
         Args:
@@ -8191,7 +8169,7 @@ class RjsfConfigBuilder:
         self._field_configs[param_name] = config
         return self
 
-    def order(self, field_order: list[str]) -> 'RjsfConfigBuilder':
+    def order(self, field_order: list[str]) -> "RjsfConfigBuilder":
         """Set the order of fields in the form.
 
         Args:
@@ -8203,7 +8181,7 @@ class RjsfConfigBuilder:
         self._ui_order = field_order
         return self
 
-    def class_names(self, class_names: str) -> 'RjsfConfigBuilder':
+    def class_names(self, class_names: str) -> "RjsfConfigBuilder":
         """Set CSS class names for the form.
 
         Args:
@@ -8231,9 +8209,9 @@ class RjsfConfigBuilder:
         # Apply field configurations
         for field_name, config in self._field_configs.items():
             # Update schema properties
-            if 'properties' in schema and field_name in schema['properties']:
+            if "properties" in schema and field_name in schema["properties"]:
                 schema_patch = config.to_json_schema_patch()
-                schema['properties'][field_name].update(schema_patch)
+                schema["properties"][field_name].update(schema_patch)
 
             # Update UI schema
             ui_patch = config.to_ui_schema_patch()
@@ -8242,56 +8220,56 @@ class RjsfConfigBuilder:
 
         # Apply UI order
         if self._ui_order:
-            ui_schema['ui:order'] = self._ui_order
+            ui_schema["ui:order"] = self._ui_order
 
         # Apply class names
         if self._class_names:
-            ui_schema['ui:classNames'] = self._class_names
+            ui_schema["ui:classNames"] = self._class_names
 
         return {
-            'schema': schema,
-            'uiSchema': ui_schema,
+            "schema": schema,
+            "uiSchema": ui_schema,
         }
 
 
 # Predefined field configurations for common use cases
 COMMON_FIELD_CONFIGS = {
-    'email': RjsfFieldConfig(
-        widget='email',
-        format='email',
-        placeholder='user@example.com',
+    "email": RjsfFieldConfig(
+        widget="email",
+        format="email",
+        placeholder="user@example.com",
     ),
-    'password': RjsfFieldConfig(
-        widget='password',
+    "password": RjsfFieldConfig(
+        widget="password",
     ),
-    'url': RjsfFieldConfig(
-        format='uri',
-        placeholder='https://example.com',
+    "url": RjsfFieldConfig(
+        format="uri",
+        placeholder="https://example.com",
     ),
-    'multiline_text': RjsfFieldConfig(
-        widget='textarea',
-        ui_options={'rows': 5},
+    "multiline_text": RjsfFieldConfig(
+        widget="textarea",
+        ui_options={"rows": 5},
     ),
-    'long_text': RjsfFieldConfig(
-        widget='textarea',
-        ui_options={'rows': 10},
+    "long_text": RjsfFieldConfig(
+        widget="textarea",
+        ui_options={"rows": 10},
     ),
-    'date': RjsfFieldConfig(
-        widget='date',
-        format='date',
+    "date": RjsfFieldConfig(
+        widget="date",
+        format="date",
     ),
-    'datetime': RjsfFieldConfig(
-        widget='datetime',
-        format='date-time',
+    "datetime": RjsfFieldConfig(
+        widget="datetime",
+        format="date-time",
     ),
-    'color': RjsfFieldConfig(
-        widget='color',
+    "color": RjsfFieldConfig(
+        widget="color",
     ),
-    'range': RjsfFieldConfig(
-        widget='range',
+    "range": RjsfFieldConfig(
+        widget="range",
     ),
-    'file': RjsfFieldConfig(
-        widget='file',
+    "file": RjsfFieldConfig(
+        widget="file",
     ),
 }
 
@@ -8348,7 +8326,7 @@ def apply_field_configs(
         builder.field(field_name, config)
 
     result = builder.build(schema, ui_schema)
-    return result['schema'], result['uiSchema']
+    return result["schema"], result["uiSchema"]
 
 
 class ConditionalFieldConfig:
@@ -8391,13 +8369,13 @@ class ConditionalFieldConfig:
         Returns:
             JSON Schema conditional structure
         """
-        schema = {'if': self.condition}
+        schema = {"if": self.condition}
 
         if self.then_schema:
-            schema['then'] = self.then_schema
+            schema["then"] = self.then_schema
 
         if self.else_schema:
-            schema['else'] = self.else_schema
+            schema["else"] = self.else_schema
 
         return schema
 ```
@@ -8444,8 +8422,8 @@ def add_ui_routes(
     from uf.templates import generate_index_html, generate_error_page
 
     # Detect framework
-    is_bottle = hasattr(app, 'route')
-    is_fastapi = hasattr(app, 'get')
+    is_bottle = hasattr(app, "route")
+    is_fastapi = hasattr(app, "get")
 
     if is_bottle:
         _add_bottle_routes(
@@ -8478,7 +8456,7 @@ def _add_bottle_routes(
     """Add routes for Bottle framework."""
     from uf.templates import generate_index_html
 
-    @app.route('/')
+    @app.route("/")
     def index():
         """Serve main UI page."""
         try:
@@ -8491,51 +8469,54 @@ def _add_bottle_routes(
             return html
         except Exception as e:
             from uf.templates import generate_error_page
+
             return generate_error_page(str(e), 500)
 
-    @app.route('/api/functions')
+    @app.route("/api/functions")
     def list_functions():
         """List all available functions."""
         import json
         from bottle import response
 
-        response.content_type = 'application/json'
+        response.content_type = "application/json"
 
         try:
             func_list = [
                 {
-                    'name': name,
-                    'description': spec.get('description', ''),
+                    "name": name,
+                    "description": spec.get("description", ""),
                 }
                 for name, spec in function_specs.items()
             ]
             return json.dumps(func_list)
         except Exception as e:
             response.status = 500
-            return json.dumps({'error': str(e)})
+            return json.dumps({"error": str(e)})
 
-    @app.route('/api/functions/<func_name>/spec')
+    @app.route("/api/functions/<func_name>/spec")
     def get_function_spec(func_name):
         """Get RJSF specification for a function."""
         import json
         from bottle import response
 
-        response.content_type = 'application/json'
+        response.content_type = "application/json"
 
         try:
             spec = function_specs[func_name]
-            return json.dumps({
-                'schema': spec['schema'],
-                'uiSchema': spec['uiSchema'],
-                'name': spec['name'],
-                'description': spec['description'],
-            })
+            return json.dumps(
+                {
+                    "schema": spec["schema"],
+                    "uiSchema": spec["uiSchema"],
+                    "name": spec["name"],
+                    "description": spec["description"],
+                }
+            )
         except KeyError:
             response.status = 404
-            return json.dumps({'error': f"Function '{func_name}' not found"})
+            return json.dumps({"error": f"Function '{func_name}' not found"})
         except Exception as e:
             response.status = 500
-            return json.dumps({'error': str(e)})
+            return json.dumps({"error": str(e)})
 
 
 def _add_fastapi_routes(
@@ -8550,7 +8531,7 @@ def _add_fastapi_routes(
     from fastapi.responses import HTMLResponse, JSONResponse
     from uf.templates import generate_index_html
 
-    @app.get('/', response_class=HTMLResponse)
+    @app.get("/", response_class=HTMLResponse)
     async def index():
         """Serve main UI page."""
         try:
@@ -8563,50 +8544,45 @@ def _add_fastapi_routes(
             return html
         except Exception as e:
             from uf.templates import generate_error_page
+
             return HTMLResponse(
-                content=generate_error_page(str(e), 500),
-                status_code=500
+                content=generate_error_page(str(e), 500), status_code=500
             )
 
-    @app.get('/api/functions')
+    @app.get("/api/functions")
     async def list_functions():
         """List all available functions."""
         try:
             func_list = [
                 {
-                    'name': name,
-                    'description': spec.get('description', ''),
+                    "name": name,
+                    "description": spec.get("description", ""),
                 }
                 for name, spec in function_specs.items()
             ]
             return JSONResponse(content=func_list)
         except Exception as e:
-            return JSONResponse(
-                content={'error': str(e)},
-                status_code=500
-            )
+            return JSONResponse(content={"error": str(e)}, status_code=500)
 
-    @app.get('/api/functions/{func_name}/spec')
+    @app.get("/api/functions/{func_name}/spec")
     async def get_function_spec(func_name: str):
         """Get RJSF specification for a function."""
         try:
             spec = function_specs[func_name]
-            return JSONResponse(content={
-                'schema': spec['schema'],
-                'uiSchema': spec['uiSchema'],
-                'name': spec['name'],
-                'description': spec['description'],
-            })
+            return JSONResponse(
+                content={
+                    "schema": spec["schema"],
+                    "uiSchema": spec["uiSchema"],
+                    "name": spec["name"],
+                    "description": spec["description"],
+                }
+            )
         except KeyError:
             return JSONResponse(
-                content={'error': f"Function '{func_name}' not found"},
-                status_code=404
+                content={"error": f"Function '{func_name}' not found"}, status_code=404
             )
         except Exception as e:
-            return JSONResponse(
-                content={'error': str(e)},
-                status_code=500
-            )
+            return JSONResponse(content={"error": str(e)}, status_code=500)
 
 
 def create_function_handler(func: Callable, func_name: str) -> Callable:
@@ -8621,16 +8597,17 @@ def create_function_handler(func: Callable, func_name: str) -> Callable:
     Returns:
         A handler function compatible with web frameworks
     """
+
     def handler(**kwargs):
         """Handle function execution from HTTP request."""
         try:
             result = func(**kwargs)
-            return {'result': result, 'success': True}
+            return {"result": result, "success": True}
         except Exception as e:
             return {
-                'error': str(e),
-                'success': False,
-                'error_type': type(e).__name__,
+                "error": str(e),
+                "success": False,
+                "error_type": type(e).__name__,
             }
 
     handler.__name__ = func_name
@@ -8736,25 +8713,22 @@ class FunctionSpecStore(Mapping):
             from ju.rjsf import func_to_form_spec
 
             # Generate form spec
-            form_spec = func_to_form_spec(
-                func,
-                **self._rjsf_config
-            )
+            form_spec = func_to_form_spec(func, **self._rjsf_config)
 
             # Apply custom UI schema factory if provided
             if self._ui_schema_factory:
                 ui_schema = self._ui_schema_factory(func)
-                if 'uiSchema' in form_spec:
-                    form_spec['uiSchema'].update(ui_schema)
+                if "uiSchema" in form_spec:
+                    form_spec["uiSchema"].update(ui_schema)
                 else:
-                    form_spec['uiSchema'] = ui_schema
+                    form_spec["uiSchema"] = ui_schema
 
             return {
-                'schema': form_spec.get('schema', {}),
-                'uiSchema': form_spec.get('uiSchema', {}),
-                'func': func,
-                'name': func_name,
-                'description': func.__doc__ or f"Execute {func_name}",
+                "schema": form_spec.get("schema", {}),
+                "uiSchema": form_spec.get("uiSchema", {}),
+                "func": func,
+                "name": func_name,
+                "description": func.__doc__ or f"Execute {func_name}",
             }
 
         except ImportError:
@@ -8797,17 +8771,17 @@ class FunctionSpecStore(Mapping):
             properties[param_name] = {"type": param_type}
 
         return {
-            'schema': {
-                'type': 'object',
-                'properties': properties,
-                'required': required,
-                'title': func_name,
-                'description': func.__doc__ or '',
+            "schema": {
+                "type": "object",
+                "properties": properties,
+                "required": required,
+                "title": func_name,
+                "description": func.__doc__ or "",
             },
-            'uiSchema': {},
-            'func': func,
-            'name': func_name,
-            'description': func.__doc__ or f"Execute {func_name}",
+            "uiSchema": {},
+            "func": func,
+            "name": func_name,
+            "description": func.__doc__ or f"Execute {func_name}",
         }
 
     @cached_property
@@ -8819,8 +8793,8 @@ class FunctionSpecStore(Mapping):
         """
         return [
             {
-                'name': name,
-                'description': func.__doc__ or f"Execute {name}",
+                "name": name,
+                "description": func.__doc__ or f"Execute {name}",
             }
             for name, func in self._funcs.items()
         ]
@@ -8883,21 +8857,22 @@ def generate_index_html(
     func_list = []
     for name in function_specs:
         spec = function_specs[name]
-        func_list.append({
-            'name': name,
-            'description': spec.get('description', f"Execute {name}")
-        })
+        func_list.append(
+            {"name": name, "description": spec.get("description", f"Execute {name}")}
+        )
 
     # Generate function list HTML
-    func_list_html = "\n".join([
-        f'''
-        <div class="function-item" onclick="loadFunction('{func['name']}')">
-            <div class="function-name">{func['name']}</div>
-            <div class="function-desc">{func['description'][:100]}</div>
+    func_list_html = "\n".join(
+        [
+            f"""
+        <div class="function-item" onclick="loadFunction('{func["name"]}')">
+            <div class="function-name">{func["name"]}</div>
+            <div class="function-desc">{func["description"][:100]}</div>
         </div>
-        '''
-        for func in func_list
-    ])
+        """
+            for func in func_list
+        ]
+    )
 
     custom_styles = custom_css or ""
 
@@ -9303,7 +9278,7 @@ class UfTestClient:
             app: The uf application to test
         """
         self.app = app
-        self.function_specs = getattr(app, 'function_specs', None)
+        self.function_specs = getattr(app, "function_specs", None)
 
     def list_functions(self) -> list[str]:
         """Get list of available function names.
@@ -9356,26 +9331,26 @@ class UfTestClient:
             raise ValueError("App does not have function_specs")
 
         spec = self.function_specs[func_name]
-        func = spec['func']
+        func = spec["func"]
 
         try:
             result = func(**params)
-            response = {'success': True, 'result': result}
+            response = {"success": True, "result": result}
         except Exception as e:
             response = {
-                'success': False,
-                'error': str(e),
-                'error_type': type(e).__name__,
+                "success": False,
+                "error": str(e),
+                "error_type": type(e).__name__,
             }
 
-        if expect_success and not response['success']:
-            raise AssertionError(
-                f"Function call failed: {response['error']}"
-            )
+        if expect_success and not response["success"]:
+            raise AssertionError(f"Function call failed: {response['error']}")
 
         return response
 
-    def validate_params(self, func_name: str, params: dict) -> tuple[bool, Optional[str]]:
+    def validate_params(
+        self, func_name: str, params: dict
+    ) -> tuple[bool, Optional[str]]:
         """Validate parameters against function schema.
 
         Args:
@@ -9387,22 +9362,22 @@ class UfTestClient:
         """
         try:
             spec = self.get_spec(func_name)
-            schema = spec['schema']
+            schema = spec["schema"]
 
             # Check required parameters
-            required = schema.get('required', [])
+            required = schema.get("required", [])
             for req_param in required:
                 if req_param not in params:
                     return False, f"Missing required parameter: {req_param}"
 
             # Basic type checking
-            properties = schema.get('properties', {})
+            properties = schema.get("properties", {})
             for param_name, value in params.items():
                 if param_name not in properties:
                     return False, f"Unknown parameter: {param_name}"
 
                 param_schema = properties[param_name]
-                expected_type = param_schema.get('type')
+                expected_type = param_schema.get("type")
 
                 if expected_type:
                     if not self._check_type(value, expected_type):
@@ -9428,13 +9403,13 @@ class UfTestClient:
             True if types match
         """
         type_map = {
-            'string': str,
-            'number': (int, float),
-            'integer': int,
-            'boolean': bool,
-            'array': list,
-            'object': dict,
-            'null': type(None),
+            "string": str,
+            "number": (int, float),
+            "integer": int,
+            "boolean": bool,
+            "array": list,
+            "object": dict,
+            "null": type(None),
         }
 
         expected_types = type_map.get(json_type)
@@ -9466,7 +9441,7 @@ class UfAppTester:
         self.client = UfTestClient(app)
         self._results_history: list[dict] = []
 
-    def __enter__(self) -> 'UfAppTester':
+    def __enter__(self) -> "UfAppTester":
         """Enter the testing context."""
         return self
 
@@ -9499,7 +9474,7 @@ class UfAppTester:
             AssertionError: If result is not successful
         """
         msg = message or f"Expected success but got error: {result.get('error')}"
-        assert result.get('success'), msg
+        assert result.get("success"), msg
 
     def assert_failure(self, result: dict, message: str = ""):
         """Assert that a result indicates failure.
@@ -9512,7 +9487,7 @@ class UfAppTester:
             AssertionError: If result is successful
         """
         msg = message or "Expected failure but got success"
-        assert not result.get('success'), msg
+        assert not result.get("success"), msg
 
     def assert_result_equals(self, result: dict, expected: Any):
         """Assert that result value equals expected.
@@ -9525,7 +9500,7 @@ class UfAppTester:
             AssertionError: If values don't match
         """
         self.assert_success(result)
-        actual = result.get('result')
+        actual = result.get("result")
         assert actual == expected, f"Expected {expected}, got {actual}"
 
     def assert_error_type(self, result: dict, error_type: str):
@@ -9539,7 +9514,7 @@ class UfAppTester:
             AssertionError: If error types don't match
         """
         self.assert_failure(result)
-        actual_type = result.get('error_type')
+        actual_type = result.get("error_type")
         assert actual_type == error_type, f"Expected {error_type}, got {actual_type}"
 
     def get_history(self) -> list[dict]:
@@ -9581,7 +9556,9 @@ def test_ui_function(
     if expected_exception:
         try:
             func(**test_inputs)
-            raise AssertionError(f"Expected {expected_exception.__name__} but no exception was raised")
+            raise AssertionError(
+                f"Expected {expected_exception.__name__} but no exception was raised"
+            )
         except expected_exception:
             return True
         except Exception as e:
@@ -9592,7 +9569,9 @@ def test_ui_function(
         result = func(**test_inputs)
 
         if expected_output is not None:
-            assert result == expected_output, f"Expected {expected_output}, got {result}"
+            assert result == expected_output, (
+                f"Expected {expected_output}, got {result}"
+            )
 
         return True
 
@@ -9614,24 +9593,24 @@ def mock_function_response(app, func_name: str, mock_result: Any):
         ...     # Calls to get_user will return {'name': 'Test'}
         ...     result = client.call_function('get_user', {'id': 1})
     """
-    if not hasattr(app, 'function_specs'):
+    if not hasattr(app, "function_specs"):
         raise ValueError("App does not have function_specs")
 
     spec = app.function_specs[func_name]
-    original_func = spec['func']
+    original_func = spec["func"]
 
     # Create mock function
     def mock_func(**kwargs):
         return mock_result
 
     # Replace function
-    spec['func'] = mock_func
+    spec["func"] = mock_func
 
     try:
         yield
     finally:
         # Restore original function
-        spec['func'] = original_func
+        spec["func"] = original_func
 
 
 class FormDataBuilder:
@@ -9653,7 +9632,7 @@ class FormDataBuilder:
         """Initialize the builder."""
         self._data: dict = {}
 
-    def field(self, name: str, value: Any) -> 'FormDataBuilder':
+    def field(self, name: str, value: Any) -> "FormDataBuilder":
         """Add a field to the form data.
 
         Args:
@@ -9666,7 +9645,7 @@ class FormDataBuilder:
         self._data[name] = value
         return self
 
-    def fields(self, **kwargs) -> 'FormDataBuilder':
+    def fields(self, **kwargs) -> "FormDataBuilder":
         """Add multiple fields at once.
 
         Args:
@@ -9696,13 +9675,13 @@ def assert_valid_rjsf_spec(spec: dict):
     Raises:
         AssertionError: If spec is invalid
     """
-    assert 'schema' in spec, "Spec must have 'schema' key"
-    assert isinstance(spec['schema'], dict), "Schema must be a dict"
+    assert "schema" in spec, "Spec must have 'schema' key"
+    assert isinstance(spec["schema"], dict), "Schema must be a dict"
 
-    schema = spec['schema']
-    assert 'type' in schema, "Schema must have 'type'"
-    assert 'properties' in schema, "Schema must have 'properties'"
-    assert isinstance(schema['properties'], dict), "Properties must be a dict"
+    schema = spec["schema"]
+    assert "type" in schema, "Schema must have 'type'"
+    assert "properties" in schema, "Schema must have 'properties'"
+    assert isinstance(schema["properties"], dict), "Properties must be a dict"
 
 
 def assert_has_field(spec: dict, field_name: str):
@@ -9716,7 +9695,7 @@ def assert_has_field(spec: dict, field_name: str):
         AssertionError: If field not found
     """
     assert_valid_rjsf_spec(spec)
-    properties = spec['schema']['properties']
+    properties = spec["schema"]["properties"]
     assert field_name in properties, f"Field '{field_name}' not found in schema"
 
 
@@ -9732,9 +9711,11 @@ def assert_field_type(spec: dict, field_name: str, expected_type: str):
         AssertionError: If type doesn't match
     """
     assert_has_field(spec, field_name)
-    field_schema = spec['schema']['properties'][field_name]
-    actual_type = field_schema.get('type')
-    assert actual_type == expected_type, f"Expected type '{expected_type}', got '{actual_type}'"
+    field_schema = spec["schema"]["properties"][field_name]
+    actual_type = field_schema.get("type")
+    assert actual_type == expected_type, (
+        f"Expected type '{expected_type}', got '{actual_type}'"
+    )
 
 
 def assert_field_required(spec: dict, field_name: str):
@@ -9748,7 +9729,7 @@ def assert_field_required(spec: dict, field_name: str):
         AssertionError: If field is not required
     """
     assert_has_field(spec, field_name)
-    required = spec['schema'].get('required', [])
+    required = spec["schema"].get("required", [])
     assert field_name in required, f"Field '{field_name}' is not required"
 ```
 
@@ -10091,7 +10072,7 @@ class ThemeConfig:
 
     def __init__(
         self,
-        default_theme: str = 'light',
+        default_theme: str = "light",
         allow_toggle: bool = True,
         available_themes: Optional[list[str]] = None,
         custom_theme: Optional[Theme] = None,
@@ -10106,7 +10087,7 @@ class ThemeConfig:
         """
         self.default_theme = default_theme
         self.allow_toggle = allow_toggle
-        self.available_themes = available_themes or ['light', 'dark']
+        self.available_themes = available_themes or ["light", "dark"]
         self.custom_theme = custom_theme
 
     def get_css(self) -> str:
@@ -10118,12 +10099,12 @@ class ThemeConfig:
         css_parts = []
 
         # Add light theme as default
-        light = get_theme('light')
+        light = get_theme("light")
         if light:
             css_parts.append(light.to_css())
 
         # Add dark theme
-        dark = get_theme('dark')
+        dark = get_theme("dark")
         if dark:
             css_parts.append(f"\nbody[data-theme='dark'] {{\n")
             css_parts.append(dark.to_css())
@@ -10131,7 +10112,7 @@ class ThemeConfig:
 
         # Add other themes
         for theme_name in self.available_themes:
-            if theme_name in ['light', 'dark']:
+            if theme_name in ["light", "dark"]:
                 continue
             theme = get_theme(theme_name)
             if theme:
@@ -10243,24 +10224,24 @@ class InputTransformRegistry:
             ... )
         """
         handler = {
-            'to_json': to_json or (lambda x: x),
-            'from_json': from_json or (lambda x: x),
+            "to_json": to_json or (lambda x: x),
+            "from_json": from_json or (lambda x: x),
         }
 
         # Build UI config
         if ui_config:
-            handler['ui_config'] = ui_config
+            handler["ui_config"] = ui_config
         else:
             # Build from individual params
             config = RjsfFieldConfig(widget=ui_widget)
             if json_schema_format:
                 config.format = json_schema_format
-            handler['ui_config'] = config
+            handler["ui_config"] = config
 
         if json_schema_type:
-            handler['json_schema_type'] = json_schema_type
+            handler["json_schema_type"] = json_schema_type
         if json_schema_format:
-            handler['json_schema_format'] = json_schema_format
+            handler["json_schema_format"] = json_schema_format
 
         self._type_handlers[py_type] = handler
 
@@ -10286,7 +10267,7 @@ class InputTransformRegistry:
         """
         handler = self.get_handler(py_type)
         if handler:
-            return handler.get('ui_config')
+            return handler.get("ui_config")
         return None
 
     def to_json(self, value: Any, py_type: Optional[Type] = None) -> Any:
@@ -10305,8 +10286,8 @@ class InputTransformRegistry:
         target_type = py_type or type(value)
         handler = self.get_handler(target_type)
 
-        if handler and handler['to_json']:
-            return handler['to_json'](value)
+        if handler and handler["to_json"]:
+            return handler["to_json"](value)
 
         return value
 
@@ -10325,8 +10306,8 @@ class InputTransformRegistry:
 
         handler = self.get_handler(py_type)
 
-        if handler and handler['from_json']:
-            return handler['from_json'](value)
+        if handler and handler["from_json"]:
+            return handler["from_json"](value)
 
         return value
 
@@ -10403,8 +10384,8 @@ class InputTransformRegistry:
             result_type = type(result)
             handler = self.get_handler(result_type)
 
-            if handler and handler['to_json']:
-                return handler['to_json'](result)
+            if handler and handler["to_json"]:
+                return handler["to_json"](result)
 
             # Handle common collection types
             if isinstance(result, list):
@@ -10471,27 +10452,27 @@ def register_common_types():
         datetime,
         to_json=lambda dt: dt.isoformat(),
         from_json=lambda s: datetime.fromisoformat(s) if isinstance(s, str) else s,
-        ui_widget='datetime',
-        json_schema_type='string',
-        json_schema_format='date-time',
+        ui_widget="datetime",
+        json_schema_type="string",
+        json_schema_format="date-time",
     )
 
     _global_registry.register_type(
         date,
         to_json=lambda d: d.isoformat(),
         from_json=lambda s: date.fromisoformat(s) if isinstance(s, str) else s,
-        ui_widget='date',
-        json_schema_type='string',
-        json_schema_format='date',
+        ui_widget="date",
+        json_schema_type="string",
+        json_schema_format="date",
     )
 
     _global_registry.register_type(
         time,
         to_json=lambda t: t.isoformat(),
         from_json=lambda s: time.fromisoformat(s) if isinstance(s, str) else s,
-        ui_widget='time',
-        json_schema_type='string',
-        json_schema_format='time',
+        ui_widget="time",
+        json_schema_type="string",
+        json_schema_format="time",
     )
 
     # Path
@@ -10499,7 +10480,7 @@ def register_common_types():
         Path,
         to_json=str,
         from_json=Path,
-        json_schema_type='string',
+        json_schema_type="string",
     )
 
     # UUID
@@ -10507,8 +10488,8 @@ def register_common_types():
         UUID,
         to_json=str,
         from_json=lambda s: UUID(s) if isinstance(s, str) else s,
-        json_schema_type='string',
-        json_schema_format='uuid',
+        json_schema_type="string",
+        json_schema_format="uuid",
     )
 
     # Decimal
@@ -10516,7 +10497,7 @@ def register_common_types():
         Decimal,
         to_json=float,
         from_json=Decimal,
-        json_schema_type='number',
+        json_schema_type="number",
     )
 
 
@@ -10587,12 +10568,12 @@ class WebhookEvent:
             Dictionary representation
         """
         return {
-            'event_type': self.event_type,
-            'func_name': self.func_name,
-            'params': self.params,
-            'result': self.result,
-            'error': self.error,
-            'timestamp': self.timestamp.isoformat(),
+            "event_type": self.event_type,
+            "func_name": self.func_name,
+            "params": self.params,
+            "result": self.result,
+            "error": self.error,
+            "timestamp": self.timestamp.isoformat(),
         }
 
 
@@ -10660,7 +10641,7 @@ class WebhookClient:
         payload = event.to_dict()
         headers = {
             **self.headers,
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
         }
 
         for attempt in range(self.retry_count):
@@ -10680,7 +10661,8 @@ class WebhookClient:
                     return False
                 # Retry with exponential backoff
                 import time
-                time.sleep(2 ** attempt)
+
+                time.sleep(2**attempt)
 
         return False
 
@@ -10714,13 +10696,15 @@ class WebhookManager:
             headers: Optional HTTP headers
             condition: Optional callable to filter events
         """
-        self._webhooks.append({
-            'url': url,
-            'events': events,
-            'headers': headers or {},
-            'condition': condition,
-            'client': WebhookClient(url, headers),
-        })
+        self._webhooks.append(
+            {
+                "url": url,
+                "events": events,
+                "headers": headers or {},
+                "condition": condition,
+                "client": WebhookClient(url, headers),
+            }
+        )
 
     def remove_webhook(self, url: str) -> bool:
         """Remove a webhook by URL.
@@ -10732,7 +10716,7 @@ class WebhookManager:
             True if removed
         """
         original_len = len(self._webhooks)
-        self._webhooks = [w for w in self._webhooks if w['url'] != url]
+        self._webhooks = [w for w in self._webhooks if w["url"] != url]
         return len(self._webhooks) < original_len
 
     def trigger(
@@ -10760,15 +10744,15 @@ class WebhookManager:
         triggered = 0
         for webhook in self._webhooks:
             # Check if this webhook should be triggered
-            if webhook['events'] and event_type not in webhook['events']:
+            if webhook["events"] and event_type not in webhook["events"]:
                 continue
 
             # Check condition if provided
-            if webhook['condition'] and not webhook['condition'](event):
+            if webhook["condition"] and not webhook["condition"](event):
                 continue
 
             # Send webhook
-            webhook['client'].send(event)
+            webhook["client"].send(event)
             triggered += 1
 
         return triggered
@@ -10781,8 +10765,8 @@ class WebhookManager:
         """
         return [
             {
-                'url': w['url'],
-                'events': w['events'],
+                "url": w["url"],
+                "events": w["events"],
             }
             for w in self._webhooks
         ]
@@ -10810,7 +10794,7 @@ def webhook(
         ...     return {'status': 'processed'}
     """
     if on is None:
-        on = ['success', 'failure']
+        on = ["success", "failure"]
 
     if manager is None:
         manager = get_global_webhook_manager()
@@ -10829,22 +10813,22 @@ def webhook(
             params = kwargs.copy()
 
             # Trigger start event if configured
-            if 'start' in on:
-                manager.trigger('start', func.__name__, params)
+            if "start" in on:
+                manager.trigger("start", func.__name__, params)
 
             try:
                 result = func(*args, **kwargs)
 
                 # Trigger success event
-                if 'success' in on:
-                    manager.trigger('success', func.__name__, params, result=result)
+                if "success" in on:
+                    manager.trigger("success", func.__name__, params, result=result)
 
                 return result
 
             except Exception as e:
                 # Trigger failure event
-                if 'failure' in on:
-                    manager.trigger('failure', func.__name__, params, error=str(e))
+                if "failure" in on:
+                    manager.trigger("failure", func.__name__, params, error=str(e))
 
                 raise
 

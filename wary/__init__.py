@@ -10,7 +10,11 @@ Phases:
 """
 
 from wary.base import PackageVersion, DependencyEdge, TestResult
-from wary.graph import DependencyGraph, build_graph_from_librariesio, build_graph_from_pipdeptree
+from wary.graph import (
+    DependencyGraph,
+    build_graph_from_librariesio,
+    build_graph_from_pipdeptree,
+)
 from wary.watcher import VersionWatcher
 from wary.orchestrator import TestOrchestrator
 from wary.ledger import ResultsLedger
@@ -43,7 +47,10 @@ try:
     from wary.api import create_app as create_api_app
     from wary.ui import create_ui_app
     from wary.server import create_combined_app, run_server
-    __all__.extend(["create_api_app", "create_ui_app", "create_combined_app", "run_server"])
+
+    __all__.extend(
+        ["create_api_app", "create_ui_app", "create_combined_app", "run_server"]
+    )
 except ImportError:
     # Flask not installed, API/UI not available
     pass
@@ -51,6 +58,7 @@ except ImportError:
 # Optional imports for PostgreSQL storage
 try:
     from wary.stores import PostgresDependencyGraph, PostgresResultsLedger
+
     __all__.extend(["PostgresDependencyGraph", "PostgresResultsLedger"])
 except ImportError:
     # psycopg2 not installed

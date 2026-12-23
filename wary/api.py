@@ -42,15 +42,15 @@ def require_api_key(f):
 
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        api_key = request.headers.get('Authorization', '')
-        if api_key.startswith('Bearer '):
+        api_key = request.headers.get("Authorization", "")
+        if api_key.startswith("Bearer "):
             api_key = api_key[7:]
 
         # In production, validate against database
         # For now, check against environment variable
-        expected_key = os.environ.get('WARY_API_KEY', '')
+        expected_key = os.environ.get("WARY_API_KEY", "")
         if expected_key and api_key != expected_key:
-            return jsonify({'error': 'Invalid API key'}), 401
+            return jsonify({"error": "Invalid API key"}), 401
 
         return f(*args, **kwargs)
 
@@ -72,46 +72,46 @@ def create_app(config=None):
         app.config.update(config)
 
     # Health check
-    @app.route('/health', methods=['GET'])
+    @app.route("/health", methods=["GET"])
     def health():
         """Health check endpoint."""
-        return jsonify({'status': 'ok', 'service': 'wary'})
+        return jsonify({"status": "ok", "service": "wary"})
 
     # API info
-    @app.route('/api', methods=['GET'])
+    @app.route("/api", methods=["GET"])
     def api_info():
         """API information."""
         return jsonify(
             {
-                'name': 'Wary API',
-                'version': '1.0.0',
-                'description': 'Dependency monitoring and testing service',
-                'endpoints': {
-                    'GET /health': 'Health check',
-                    'GET /api': 'API information',
-                    'GET /api/dependents/<upstream>': 'Get dependents of a package',
-                    'POST /api/dependents': 'Register a new dependent',
-                    'POST /api/test': 'Test all dependents',
-                    'GET /api/results': 'Query test results',
-                    'GET /api/results/<test_id>': 'Get specific test result',
-                    'GET /api/packages/<package>/version': 'Get latest version',
-                    'POST /api/watch': 'Add package to watch list',
+                "name": "Wary API",
+                "version": "1.0.0",
+                "description": "Dependency monitoring and testing service",
+                "endpoints": {
+                    "GET /health": "Health check",
+                    "GET /api": "API information",
+                    "GET /api/dependents/<upstream>": "Get dependents of a package",
+                    "POST /api/dependents": "Register a new dependent",
+                    "POST /api/test": "Test all dependents",
+                    "GET /api/results": "Query test results",
+                    "GET /api/results/<test_id>": "Get specific test result",
+                    "GET /api/packages/<package>/version": "Get latest version",
+                    "POST /api/watch": "Add package to watch list",
                 },
             }
         )
 
     # Dependents endpoints
-    @app.route('/api/dependents/<upstream>', methods=['GET'])
+    @app.route("/api/dependents/<upstream>", methods=["GET"])
     def get_dependents(upstream):
         """Get all dependents of a package."""
         try:
             graph = get_graph()
             dependents = graph.get_dependents(upstream)
-            return jsonify({'upstream': upstream, 'dependents': dependents})
+            return jsonify({"upstream": upstream, "dependents": dependents})
         except Exception as e:
-            return jsonify({'error': str(e)}), 500
+            return jsonify({"error": str(e)}), 500
 
-    @app.route('/api/dependents', methods=['POST'])
+    @app.route("/api/dependents", methods=["POST"])
     @require_api_key
     def register_dependent():
         """Register a new dependent package."""
@@ -119,30 +119,32 @@ def create_app(config=None):
             data = request.get_json()
 
             if not data:
-                return jsonify({'error': 'No data provided'}), 400
+                return jsonify({"error": "No data provided"}), 400
 
-            upstream = data.get('upstream')
-            downstream = data.get('downstream')
+            upstream = data.get("upstream")
+            downstream = data.get("downstream")
 
             if not upstream or not downstream:
-                return jsonify({'error': 'upstream and downstream are required'}), 400
+                return jsonify({"error": "upstream and downstream are required"}), 400
 
             graph = get_graph()
             graph.register_dependent(
                 upstream=upstream,
                 downstream=downstream,
-                constraint=data.get('constraint', ''),
-                test_command=data.get('test_command', 'pytest'),
-                contact=data.get('contact', ''),
-                repo_url=data.get('repo_url', ''),
+                constraint=data.get("constraint", ""),
+                test_command=data.get("test_command", "pytest"),
+                contact=data.get("contact", ""),
+                repo_url=data.get("repo_url", ""),
             )
 
-            return jsonify({'status': 'registered', 'upstream': upstream, 'downstream': downstream}), 201
+            return jsonify(
+                {"status": "registered", "upstream": upstream, "downstream": downstream}
+            ), 201
         except Exception as e:
-            return jsonify({'error': str(e)}), 500
+            return jsonify({"error": str(e)}), 500
 
     # Test endpoint
-    @app.route('/api/test', methods=['POST'])
+    @app.route("/api/test", methods=["POST"])
     @require_api_key
     def trigger_test():
         """Test all dependents of a package at a specific version."""
@@ -150,13 +152,13 @@ def create_app(config=None):
             data = request.get_json()
 
             if not data:
-                return jsonify({'error': 'No data provided'}), 400
+                return jsonify({"error": "No data provided"}), 400
 
-            upstream = data.get('upstream')
-            version = data.get('version')
+            upstream = data.get("upstream")
+            version = data.get("version")
 
             if not upstream or not version:
-                return jsonify({'error': 'upstream and version are required'}), 400
+                return jsonify({"error": "upstream and version are required"}), 400
 
             graph = get_graph()
             orchestrator = get_orchestrator()
@@ -165,33 +167,37 @@ def create_app(config=None):
             results = orchestrator.test_all_dependents(upstream, version, graph)
 
             summary = {
-                'upstream': upstream,
-                'version': version,
-                'total': len(results),
-                'passed': sum(1 for r in results if r['status'] == 'pass'),
-                'failed': sum(1 for r in results if r['status'] == 'fail'),
-                'results': [
-                    {'downstream': r['downstream_package'], 'status': r['status'], 'test_id': r['test_id']}
+                "upstream": upstream,
+                "version": version,
+                "total": len(results),
+                "passed": sum(1 for r in results if r["status"] == "pass"),
+                "failed": sum(1 for r in results if r["status"] == "fail"),
+                "results": [
+                    {
+                        "downstream": r["downstream_package"],
+                        "status": r["status"],
+                        "test_id": r["test_id"],
+                    }
                     for r in results
                 ],
             }
 
             return jsonify(summary)
         except Exception as e:
-            return jsonify({'error': str(e)}), 500
+            return jsonify({"error": str(e)}), 500
 
     # Results endpoints
-    @app.route('/api/results', methods=['GET'])
+    @app.route("/api/results", methods=["GET"])
     def query_results():
         """Query test results with filters."""
         try:
             ledger = get_ledger()
 
             # Get query parameters
-            upstream = request.args.get('upstream')
-            downstream = request.args.get('downstream')
-            status = request.args.get('status')
-            limit = int(request.args.get('limit', 100))
+            upstream = request.args.get("upstream")
+            downstream = request.args.get("downstream")
+            status = request.args.get("status")
+            limit = int(request.args.get("limit", 100))
 
             results = ledger.query_results(
                 upstream_package=upstream, downstream_package=downstream, status=status
@@ -200,11 +206,11 @@ def create_app(config=None):
             # Limit results
             results = results[:limit]
 
-            return jsonify({'count': len(results), 'results': results})
+            return jsonify({"count": len(results), "results": results})
         except Exception as e:
-            return jsonify({'error': str(e)}), 500
+            return jsonify({"error": str(e)}), 500
 
-    @app.route('/api/results/<test_id>', methods=['GET'])
+    @app.route("/api/results/<test_id>", methods=["GET"])
     def get_result(test_id):
         """Get a specific test result."""
         try:
@@ -212,12 +218,12 @@ def create_app(config=None):
             result = ledger[test_id]
             return jsonify(result)
         except KeyError:
-            return jsonify({'error': 'Test result not found'}), 404
+            return jsonify({"error": "Test result not found"}), 404
         except Exception as e:
-            return jsonify({'error': str(e)}), 500
+            return jsonify({"error": str(e)}), 500
 
     # Package version endpoint
-    @app.route('/api/packages/<package>/version', methods=['GET'])
+    @app.route("/api/packages/<package>/version", methods=["GET"])
     def get_package_version(package):
         """Get latest version of a package from PyPI."""
         try:
@@ -225,12 +231,12 @@ def create_app(config=None):
             latest = watcher.get_latest_version(package)
             stored = watcher.get_stored_version(package)
 
-            return jsonify({'package': package, 'latest': latest, 'stored': stored})
+            return jsonify({"package": package, "latest": latest, "stored": stored})
         except Exception as e:
-            return jsonify({'error': str(e)}), 500
+            return jsonify({"error": str(e)}), 500
 
     # Watch endpoint
-    @app.route('/api/watch', methods=['POST'])
+    @app.route("/api/watch", methods=["POST"])
     @require_api_key
     def add_watch():
         """Add a package to the watch list."""
@@ -238,21 +244,21 @@ def create_app(config=None):
             data = request.get_json()
 
             if not data:
-                return jsonify({'error': 'No data provided'}), 400
+                return jsonify({"error": "No data provided"}), 400
 
-            package = data.get('package')
+            package = data.get("package")
 
             if not package:
-                return jsonify({'error': 'package is required'}), 400
+                return jsonify({"error": "package is required"}), 400
 
             # In production, this would add to a persistent watch list
             # For now, just acknowledge
-            return jsonify({'status': 'watching', 'package': package})
+            return jsonify({"status": "watching", "package": package})
         except Exception as e:
-            return jsonify({'error': str(e)}), 500
+            return jsonify({"error": str(e)}), 500
 
     # Statistics endpoint
-    @app.route('/api/stats', methods=['GET'])
+    @app.route("/api/stats", methods=["GET"])
     def get_stats():
         """Get overall statistics."""
         try:
@@ -263,29 +269,29 @@ def create_app(config=None):
             all_results = list(ledger.query_results())
 
             stats = {
-                'total_edges': len(all_edges),
-                'total_tests': len(all_results),
-                'unique_upstream': len(set(e['upstream'] for e in all_edges)),
-                'unique_downstream': len(set(e['downstream'] for e in all_edges)),
+                "total_edges": len(all_edges),
+                "total_tests": len(all_results),
+                "unique_upstream": len(set(e["upstream"] for e in all_edges)),
+                "unique_downstream": len(set(e["downstream"] for e in all_edges)),
             }
 
             if all_results:
-                stats['passed'] = sum(1 for r in all_results if r['status'] == 'pass')
-                stats['failed'] = sum(1 for r in all_results if r['status'] == 'fail')
-                stats['pass_rate'] = stats['passed'] / len(all_results) * 100
+                stats["passed"] = sum(1 for r in all_results if r["status"] == "pass")
+                stats["failed"] = sum(1 for r in all_results if r["status"] == "fail")
+                stats["pass_rate"] = stats["passed"] / len(all_results) * 100
 
             return jsonify(stats)
         except Exception as e:
-            return jsonify({'error': str(e)}), 500
+            return jsonify({"error": str(e)}), 500
 
     return app
 
 
-def run_dev_server(host='0.0.0.0', port=5000):
+def run_dev_server(host="0.0.0.0", port=5000):
     """Run development server."""
     app = create_app()
     app.run(host=host, port=port, debug=True)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     run_dev_server()

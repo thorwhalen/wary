@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "wary"
-version = "0.0.2"
+version = "0.0.4"
 description = "Dependency Monitoring"
 readme = "README.md"
 requires-python = ">=3.10"

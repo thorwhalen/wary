@@ -64,7 +64,9 @@ def test(upstream, version):
     click.echo("\nResults:")
     for result in results:
         status_color = "green" if result["status"] == "pass" else "red"
-        click.secho(f"  {result['downstream_package']}: {result['status']}", fg=status_color)
+        click.secho(
+            f"  {result['downstream_package']}: {result['status']}", fg=status_color
+        )
 
 
 @cli.command()
@@ -92,9 +94,7 @@ def watch(packages, interval):
 
 @cli.command()
 @click.argument("package")
-@click.option(
-    "--api-key", envvar="LIBRARIES_IO_API_KEY", help="Libraries.io API key"
-)
+@click.option("--api-key", envvar="LIBRARIES_IO_API_KEY", help="Libraries.io API key")
 @click.option("--depth", default=1, help="Graph depth")
 def fetch_graph(package, api_key, depth):
     """Fetch dependency graph from Libraries.io."""
@@ -148,7 +148,9 @@ def show_result(test_id):
 
     click.echo(f"Test ID: {result['test_id']}")
     click.echo(f"Upstream: {result['upstream_package']}@{result['upstream_version']}")
-    click.echo(f"Downstream: {result['downstream_package']}@{result['downstream_version']}")
+    click.echo(
+        f"Downstream: {result['downstream_package']}@{result['downstream_version']}"
+    )
     click.echo(f"Status: {result['status']}")
     click.echo(f"Test command: {result['test_command']}")
     click.echo(f"Started: {result['started_at']}")

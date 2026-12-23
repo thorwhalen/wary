@@ -28,10 +28,10 @@ class ResultsLedger(MutableMapping):
 
     def __getitem__(self, test_id: str) -> TestResult:
         data_bytes = self._store[f"{test_id}.json"]
-        return json.loads(data_bytes.decode('utf-8'))
+        return json.loads(data_bytes.decode("utf-8"))
 
     def __setitem__(self, test_id: str, result: TestResult):
-        self._store[f"{test_id}.json"] = json.dumps(result, default=str).encode('utf-8')
+        self._store[f"{test_id}.json"] = json.dumps(result, default=str).encode("utf-8")
 
     def __delitem__(self, test_id: str):
         del self._store[f"{test_id}.json"]
@@ -62,7 +62,10 @@ class ResultsLedger(MutableMapping):
 
             if upstream_package and result["upstream_package"] != upstream_package:
                 continue
-            if downstream_package and result["downstream_package"] != downstream_package:
+            if (
+                downstream_package
+                and result["downstream_package"] != downstream_package
+            ):
                 continue
             if status and result["status"] != status:
                 continue

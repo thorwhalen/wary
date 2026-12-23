@@ -39,7 +39,7 @@ class Component:
     def to_html(self) -> str:
         """Convert component to HTML."""
         if self.type == ComponentType.HEADING:
-            level = self.props.get('level', 1)
+            level = self.props.get("level", 1)
             return f"<h{level}>{self.content}</h{level}>"
 
         elif self.type == ComponentType.TEXT:
@@ -65,35 +65,35 @@ class Component:
 
     def _table_to_html(self) -> str:
         """Convert table to HTML."""
-        columns = self.props.get('columns', [])
+        columns = self.props.get("columns", [])
         rows = self.content
 
         html = ['<table class="table">']
-        html.append('<thead><tr>')
+        html.append("<thead><tr>")
         for col in columns:
-            html.append(f'<th>{col}</th>')
-        html.append('</tr></thead>')
+            html.append(f"<th>{col}</th>")
+        html.append("</tr></thead>")
 
-        html.append('<tbody>')
+        html.append("<tbody>")
         for row in rows:
-            html.append('<tr>')
+            html.append("<tr>")
             for cell in row:
-                html.append(f'<td>{cell}</td>')
-            html.append('</tr>')
-        html.append('</tbody>')
-        html.append('</table>')
+                html.append(f"<td>{cell}</td>")
+            html.append("</tr>")
+        html.append("</tbody>")
+        html.append("</table>")
 
-        return '\n'.join(html)
+        return "\n".join(html)
 
     def _card_to_html(self) -> str:
         """Convert card to HTML."""
-        title = self.props.get('title', '')
+        title = self.props.get("title", "")
         html = ['<div class="card">']
         if title:
             html.append(f'<div class="card-header">{title}</div>')
         html.append(f'<div class="card-body">{self.content}</div>')
-        html.append('</div>')
-        return '\n'.join(html)
+        html.append("</div>")
+        return "\n".join(html)
 
     def _stats_to_html(self) -> str:
         """Convert stats to HTML."""
@@ -101,31 +101,31 @@ class Component:
         html = ['<div class="stats-container">']
 
         for stat in stats:
-            label = stat.get('label', '')
-            value = stat.get('value', '')
+            label = stat.get("label", "")
+            value = stat.get("value", "")
             html.append(f'<div class="stat-item">')
             html.append(f'<div class="stat-value">{value}</div>')
             html.append(f'<div class="stat-label">{label}</div>')
-            html.append('</div>')
+            html.append("</div>")
 
-        html.append('</div>')
-        return '\n'.join(html)
+        html.append("</div>")
+        return "\n".join(html)
 
     def _list_to_html(self) -> str:
         """Convert list to HTML."""
         items = self.content
-        ordered = self.props.get('ordered', False)
-        tag = 'ol' if ordered else 'ul'
+        ordered = self.props.get("ordered", False)
+        tag = "ol" if ordered else "ul"
 
-        html = [f'<{tag}>']
+        html = [f"<{tag}>"]
         for item in items:
-            html.append(f'<li>{item}</li>')
-        html.append(f'</{tag}>')
-        return '\n'.join(html)
+            html.append(f"<li>{item}</li>")
+        html.append(f"</{tag}>")
+        return "\n".join(html)
 
     def _badge_to_html(self) -> str:
         """Convert badge to HTML."""
-        color = self.props.get('color', 'gray')
+        color = self.props.get("color", "gray")
         return f'<span class="badge badge-{color}">{self.content}</span>'
 
 
@@ -140,22 +140,22 @@ class Page:
     def to_html(self) -> str:
         """Convert page to full HTML."""
         html = [
-            '<!DOCTYPE html>',
-            '<html>',
-            '<head>',
-            f'<title>{self.title}</title>',
+            "<!DOCTYPE html>",
+            "<html>",
+            "<head>",
+            f"<title>{self.title}</title>",
             '<meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width, initial-scale=1">',
             self._get_default_styles(),
         ]
 
         if self.styles:
-            html.append(f'<style>{self.styles}</style>')
+            html.append(f"<style>{self.styles}</style>")
 
         html.extend(
             [
-                '</head>',
-                '<body>',
+                "</head>",
+                "<body>",
                 '<div class="container">',
             ]
         )
@@ -163,9 +163,9 @@ class Page:
         for component in self.components:
             html.append(component.to_html())
 
-        html.extend(['</div>', '</body>', '</html>'])
+        html.extend(["</div>", "</body>", "</html>"])
 
-        return '\n'.join(html)
+        return "\n".join(html)
 
     def _get_default_styles(self) -> str:
         """Get default CSS styles."""
@@ -280,7 +280,7 @@ class SimpleApp:
 
         def decorator(func: Callable) -> Callable:
             page_title = title or self.title
-            self.routes[path] = {'handler': func, 'title': page_title}
+            self.routes[path] = {"handler": func, "title": page_title}
             return func
 
         return decorator
@@ -291,7 +291,7 @@ class SimpleApp:
         if not route:
             return None
 
-        handler = route['handler']
+        handler = route["handler"]
         page = handler()
 
         if isinstance(page, Page):
@@ -303,7 +303,7 @@ class SimpleApp:
 
 def make_table(columns: list[str], rows: list[list]) -> Component:
     """Helper to create a table component."""
-    return Component(type=ComponentType.TABLE, content=rows, props={'columns': columns})
+    return Component(type=ComponentType.TABLE, content=rows, props={"columns": columns})
 
 
 def make_stats(stats: list[dict]) -> Component:
@@ -313,9 +313,9 @@ def make_stats(stats: list[dict]) -> Component:
 
 def make_card(title: str, content: str) -> Component:
     """Helper to create a card component."""
-    return Component(type=ComponentType.CARD, content=content, props={'title': title})
+    return Component(type=ComponentType.CARD, content=content, props={"title": title})
 
 
-def make_badge(text: str, color: str = 'gray') -> Component:
+def make_badge(text: str, color: str = "gray") -> Component:
     """Helper to create a badge component."""
-    return Component(type=ComponentType.BADGE, content=text, props={'color': color})
+    return Component(type=ComponentType.BADGE, content=text, props={"color": color})

@@ -20,7 +20,9 @@ class PostgresDependencyGraph:
         try:
             import psycopg2
         except ImportError:
-            raise ImportError("psycopg2 is required for PostgreSQL storage. Install with: pip install psycopg2-binary")
+            raise ImportError(
+                "psycopg2 is required for PostgreSQL storage. Install with: pip install psycopg2-binary"
+            )
 
         self.conn = psycopg2.connect(connection_string)
         self._create_tables()
@@ -70,7 +72,7 @@ class PostgresDependencyGraph:
                     upstream,
                     downstream,
                     constraint,
-                    metadata.get('risk_score', 0.5),
+                    metadata.get("risk_score", 0.5),
                     json.dumps(metadata),
                 ),
             )
@@ -90,12 +92,12 @@ class PostgresDependencyGraph:
 
             return [
                 {
-                    'upstream': upstream,
-                    'downstream': row[0],
-                    'constraint': row[1],
-                    'risk_score': row[2],
-                    'metadata': row[3],
-                    'registered_at': row[4],
+                    "upstream": upstream,
+                    "downstream": row[0],
+                    "constraint": row[1],
+                    "risk_score": row[2],
+                    "metadata": row[3],
+                    "registered_at": row[4],
                 }
                 for row in cur.fetchall()
             ]
@@ -110,12 +112,12 @@ class PostgresDependencyGraph:
 
             return [
                 {
-                    'upstream': row[0],
-                    'downstream': row[1],
-                    'constraint': row[2],
-                    'risk_score': row[3],
-                    'metadata': row[4],
-                    'registered_at': row[5],
+                    "upstream": row[0],
+                    "downstream": row[1],
+                    "constraint": row[2],
+                    "risk_score": row[3],
+                    "metadata": row[4],
+                    "registered_at": row[5],
                 }
                 for row in cur.fetchall()
             ]
@@ -134,7 +136,9 @@ class PostgresResultsLedger:
         try:
             import psycopg2
         except ImportError:
-            raise ImportError("psycopg2 is required for PostgreSQL storage. Install with: pip install psycopg2-binary")
+            raise ImportError(
+                "psycopg2 is required for PostgreSQL storage. Install with: pip install psycopg2-binary"
+            )
 
         self.conn = psycopg2.connect(connection_string)
         self._create_tables()
@@ -189,19 +193,19 @@ class PostgresResultsLedger:
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
                 (
-                    result['test_id'],
-                    result['upstream_package'],
-                    result['upstream_version'],
-                    result['downstream_package'],
-                    result['downstream_version'],
-                    result['test_command'],
-                    result['commit_hash'],
-                    result['status'],
-                    result['started_at'],
-                    result['finished_at'],
-                    result['output'],
-                    result['exit_code'],
-                    json.dumps(result.get('environment', {})),
+                    result["test_id"],
+                    result["upstream_package"],
+                    result["upstream_version"],
+                    result["downstream_package"],
+                    result["downstream_version"],
+                    result["test_command"],
+                    result["commit_hash"],
+                    result["status"],
+                    result["started_at"],
+                    result["finished_at"],
+                    result["output"],
+                    result["exit_code"],
+                    json.dumps(result.get("environment", {})),
                 ),
             )
             self.conn.commit()
@@ -225,19 +229,19 @@ class PostgresResultsLedger:
                 raise KeyError(test_id)
 
             return {
-                'test_id': row[0],
-                'upstream_package': row[1],
-                'upstream_version': row[2],
-                'downstream_package': row[3],
-                'downstream_version': row[4],
-                'test_command': row[5],
-                'commit_hash': row[6],
-                'status': row[7],
-                'started_at': row[8].isoformat() if row[8] else None,
-                'finished_at': row[9].isoformat() if row[9] else None,
-                'output': row[10],
-                'exit_code': row[11],
-                'environment': row[12],
+                "test_id": row[0],
+                "upstream_package": row[1],
+                "upstream_version": row[2],
+                "downstream_package": row[3],
+                "downstream_version": row[4],
+                "test_command": row[5],
+                "commit_hash": row[6],
+                "status": row[7],
+                "started_at": row[8].isoformat() if row[8] else None,
+                "finished_at": row[9].isoformat() if row[9] else None,
+                "output": row[10],
+                "exit_code": row[11],
+                "environment": row[12],
             }
 
     def query_results(
@@ -280,19 +284,19 @@ class PostgresResultsLedger:
 
             return [
                 {
-                    'test_id': row[0],
-                    'upstream_package': row[1],
-                    'upstream_version': row[2],
-                    'downstream_package': row[3],
-                    'downstream_version': row[4],
-                    'test_command': row[5],
-                    'commit_hash': row[6],
-                    'status': row[7],
-                    'started_at': row[8].isoformat() if row[8] else None,
-                    'finished_at': row[9].isoformat() if row[9] else None,
-                    'output': row[10],
-                    'exit_code': row[11],
-                    'environment': row[12],
+                    "test_id": row[0],
+                    "upstream_package": row[1],
+                    "upstream_version": row[2],
+                    "downstream_package": row[3],
+                    "downstream_version": row[4],
+                    "test_command": row[5],
+                    "commit_hash": row[6],
+                    "status": row[7],
+                    "started_at": row[8].isoformat() if row[8] else None,
+                    "finished_at": row[9].isoformat() if row[9] else None,
+                    "output": row[10],
+                    "exit_code": row[11],
+                    "environment": row[12],
                 }
                 for row in cur.fetchall()
             ]

@@ -100,24 +100,30 @@ dev = [
 from typing import Protocol, TypedDict, Literal
 from datetime import datetime
 
+
 class PackageVersion(TypedDict):
     """Represents a package at a specific version."""
+
     name: str
     version: str
     released_at: datetime
-    source: Literal['pypi', 'github', 'manual']
+    source: Literal["pypi", "github", "manual"]
+
 
 class DependencyEdge(TypedDict):
     """An edge in the dependency graph."""
-    upstream: str      # Package name
-    downstream: str    # Package name that depends on upstream
-    constraint: str    # Version constraint (e.g., ">=1.0.0")
+
+    upstream: str  # Package name
+    downstream: str  # Package name that depends on upstream
+    constraint: str  # Version constraint (e.g., ">=1.0.0")
     registered_at: datetime
     risk_score: float  # 0.0 to 1.0
-    metadata: dict     # Extra info (contact, test commands, etc.)
+    metadata: dict  # Extra info (contact, test commands, etc.)
+
 
 class TestResult(TypedDict):
     """Result of running tests for a dependent package."""
+
     test_id: str
     upstream_package: str
     upstream_version: str
@@ -125,7 +131,7 @@ class TestResult(TypedDict):
     downstream_version: str
     test_command: str
     commit_hash: str
-    status: Literal['pass', 'fail', 'skip', 'error']
+    status: Literal["pass", "fail", "skip", "error"]
     started_at: datetime
     finished_at: datetime
     output: str
@@ -145,31 +151,34 @@ from dol import wrap_kvs, kv_wrap
 import json
 from pathlib import Path
 
+
 class DependencyGraph(MutableMapping):
     """
     Store dependency edges with upstream package as key.
-    
+
     Uses dol for storage abstraction - can back with JSON files,
     SQLite, or remote storage.
-    
+
     Key: upstream_package_name (str)
     Value: List of DependencyEdge dicts
     """
-    
+
     def __init__(self, store_path: str = None):
         if store_path is None:
             store_path = self._default_store_path()
         self.store_path = Path(store_path)
         self.store_path.mkdir(parents=True, exist_ok=True)
-        
+
         # Use dol to wrap filesystem as dict
         from dol import Files
-        self._store = Files(self.store_path, mode='t')
-    
+
+        self._store = Files(self.store_path, mode="t")
+
     def _default_store_path(self) -> Path:
         import appdirs
+
         return Path(appdirs.user_data_dir("wary")) / "graphs"
-    
+
     def __getitem__(self, upstream_pkg: str) -> list[DependencyEdge]:
         """Get all edges for an upstream package."""
         try:
@@ -177,21 +186,21 @@ class DependencyGraph(MutableMapping):
             return data
         except KeyError:
             return []
-    
+
     def __setitem__(self, upstream_pkg: str, edges: list[DependencyEdge]):
         """Set edges for an upstream package."""
         self._store[f"{upstream_pkg}.json"] = json.dumps(edges, default=str)
-    
+
     def __delitem__(self, upstream_pkg: str):
         del self._store[f"{upstream_pkg}.json"]
-    
+
     def __iter__(self) -> Iterator[str]:
         for key in self._store:
-            yield key.replace('.json', '')
-    
+            yield key.replace(".json", "")
+
     def __len__(self) -> int:
         return len(list(self._store))
-    
+
     def register_dependent(
         self,
         upstream: str,
@@ -199,37 +208,33 @@ class DependencyGraph(MutableMapping):
         constraint: str = "",
         test_command: str = "pytest",
         contact: str = "",
-        **metadata
+        **metadata,
     ):
         """Register a new dependent package."""
         from datetime import datetime
-        
+
         edges = self[upstream]
-        
+
         # Update if exists, else append
         edge_dict = {
-            'upstream': upstream,
-            'downstream': downstream,
-            'constraint': constraint,
-            'registered_at': datetime.now(),
-            'risk_score': 0.5,  # Default, will be updated
-            'metadata': {
-                'test_command': test_command,
-                'contact': contact,
-                **metadata
-            }
+            "upstream": upstream,
+            "downstream": downstream,
+            "constraint": constraint,
+            "registered_at": datetime.now(),
+            "risk_score": 0.5,  # Default, will be updated
+            "metadata": {"test_command": test_command, "contact": contact, **metadata},
         }
-        
+
         # Remove existing edge if present
-        edges = [e for e in edges if e['downstream'] != downstream]
+        edges = [e for e in edges if e["downstream"] != downstream]
         edges.append(edge_dict)
-        
+
         self[upstream] = edges
-    
+
     def get_dependents(self, upstream: str) -> list[DependencyEdge]:
         """Get all packages that depend on upstream."""
         return self[upstream]
-    
+
     def get_all_edges(self) -> list[DependencyEdge]:
         """Flatten all edges."""
         all_edges = []
@@ -243,90 +248,85 @@ class DependencyGraph(MutableMapping):
 ```python
 # wary/graph.py (continued)
 
+
 def build_graph_from_librariesio(
-    package_name: str,
-    api_key: str,
-    depth: int = 1
+    package_name: str, api_key: str, depth: int = 1
 ) -> DependencyGraph:
     """
     Build dependency graph using Libraries.io API.
-    
+
     Docs: https://libraries.io/api
     """
     import requests
-    
+
     graph = DependencyGraph()
-    
+
     def fetch_dependents(pkg: str, current_depth: int):
         if current_depth > depth:
             return
-        
+
         url = f"https://libraries.io/api/pypi/{pkg}/dependents"
-        params = {'api_key': api_key, 'per_page': 100}
-        
+        params = {"api_key": api_key, "per_page": 100}
+
         response = requests.get(url, params=params)
         if response.status_code != 200:
             return
-        
+
         dependents = response.json()
         for dep in dependents:
-            downstream_name = dep.get('name')
-            constraint = dep.get('requirements', '')
-            
+            downstream_name = dep.get("name")
+            constraint = dep.get("requirements", "")
+
             graph.register_dependent(
                 upstream=pkg,
                 downstream=downstream_name,
                 constraint=constraint,
-                source='librariesio'
+                source="librariesio",
             )
-            
+
             # Recurse
             if current_depth < depth:
                 fetch_dependents(downstream_name, current_depth + 1)
-    
+
     fetch_dependents(package_name, 0)
     return graph
 
 
-def build_graph_from_pipdeptree(
-    packages: list[str] = None
-) -> DependencyGraph:
+def build_graph_from_pipdeptree(packages: list[str] = None) -> DependencyGraph:
     """
     Build local dependency graph using pipdeptree.
-    
+
     This gives you dependencies of installed packages,
     but we need to invert it for reverse dependencies.
     """
     import subprocess
     import json
-    
+
     result = subprocess.run(
-        ['pipdeptree', '--json-tree'],
-        capture_output=True,
-        text=True
+        ["pipdeptree", "--json-tree"], capture_output=True, text=True
     )
-    
+
     if result.returncode != 0:
         raise RuntimeError("pipdeptree failed")
-    
+
     tree = json.loads(result.stdout)
     graph = DependencyGraph()
-    
+
     # Invert: each package's dependencies become edges
     for pkg_info in tree:
-        downstream = pkg_info['package']['key']
-        
-        for dep in pkg_info.get('dependencies', []):
-            upstream = dep['key']
-            constraint = dep.get('required_version', '')
-            
+        downstream = pkg_info["package"]["key"]
+
+        for dep in pkg_info.get("dependencies", []):
+            upstream = dep["key"]
+            constraint = dep.get("required_version", "")
+
             graph.register_dependent(
                 upstream=upstream,
                 downstream=downstream,
                 constraint=constraint,
-                source='local'
+                source="local",
             )
-    
+
     return graph
 ```
 
@@ -343,22 +343,25 @@ import requests
 from dol import Files
 import json
 
+
 class VersionWatcher:
     """
     Watch packages for new releases.
-    
+
     Stores last-seen versions using dol.
     """
-    
+
     def __init__(self, store_path: str = None):
         if store_path is None:
             import appdirs
             from pathlib import Path
+
             store_path = Path(appdirs.user_data_dir("wary")) / "versions"
-        
+
         from dol import Files
-        self._store = Files(store_path, mode='t')
-    
+
+        self._store = Files(store_path, mode="t")
+
     def get_latest_version(self, package: str) -> Optional[str]:
         """Fetch latest version from PyPI."""
         url = f"https://pypi.org/pypi/{package}/json"
@@ -366,71 +369,66 @@ class VersionWatcher:
             response = requests.get(url, timeout=10)
             response.raise_for_status()
             data = response.json()
-            return data['info']['version']
+            return data["info"]["version"]
         except Exception as e:
             print(f"Error fetching {package}: {e}")
             return None
-    
+
     def get_stored_version(self, package: str) -> Optional[str]:
         """Get last-seen version from storage."""
         try:
             data = json.loads(self._store[f"{package}.json"])
-            return data['version']
+            return data["version"]
         except KeyError:
             return None
-    
+
     def update_stored_version(self, package: str, version: str):
         """Store version."""
-        data = {
-            'version': version,
-            'checked_at': datetime.now().isoformat()
-        }
+        data = {"version": version, "checked_at": datetime.now().isoformat()}
         self._store[f"{package}.json"] = json.dumps(data)
-    
+
     def check_for_updates(
-        self,
-        packages: list[str],
-        callback: Callable[[str, str, str], None] = None
+        self, packages: list[str], callback: Callable[[str, str, str], None] = None
     ) -> dict[str, tuple[str, str]]:
         """
         Check packages for updates.
-        
+
         Returns dict of {package: (old_version, new_version)}
         for packages with updates.
-        
+
         Callback is called with (package, old_ver, new_ver).
         """
         updates = {}
-        
+
         for package in packages:
             stored_version = self.get_stored_version(package)
             latest_version = self.get_latest_version(package)
-            
+
             if latest_version is None:
                 continue
-            
+
             if stored_version != latest_version:
                 updates[package] = (stored_version, latest_version)
                 self.update_stored_version(package, latest_version)
-                
+
                 if callback:
                     callback(package, stored_version, latest_version)
-        
+
         return updates
-    
+
     def watch_continuously(
         self,
         packages: list[str],
         callback: Callable[[str, str, str], None],
-        interval: int = 300  # 5 minutes
+        interval: int = 300,  # 5 minutes
     ):
         """
         Continuously poll for updates.
-        
+
         Use for local daemon mode.
         """
         print(f"Watching {len(packages)} packages every {interval}s...")
-        
+
         while True:
             self.check_for_updates(packages, callback)
             time.sleep(interval)
@@ -449,17 +447,18 @@ from pathlib import Path
 from datetime import datetime
 import uuid
 
+
 class TestOrchestrator:
     """
     Orchestrate test runs for dependent packages.
-    
+
     Creates isolated virtual environments, installs packages,
     runs tests, captures results.
     """
-    
+
     def __init__(self, results_ledger=None):
         self.results_ledger = results_ledger or ResultsLedger()
-    
+
     def run_test(
         self,
         upstream_package: str,
@@ -467,11 +466,11 @@ class TestOrchestrator:
         downstream_package: str,
         test_command: str = "pytest",
         python_version: str = "python3",
-        timeout: int = 600
+        timeout: int = 600,
     ) -> TestResult:
         """
         Run tests for a dependent package.
-        
+
         Steps:
         1. Create temporary venv
         2. Install upstream package at specified version
@@ -482,64 +481,68 @@ class TestOrchestrator:
         """
         test_id = str(uuid.uuid4())
         started_at = datetime.now()
-        
+
         with tempfile.TemporaryDirectory() as tmpdir:
             tmpdir = Path(tmpdir)
             venv_path = tmpdir / "venv"
-            
+
             # Create venv
             print(f"Creating venv at {venv_path}")
             venv.create(venv_path, with_pip=True)
-            
+
             pip = venv_path / "bin" / "pip"
             python = venv_path / "bin" / "python"
-            
+
             # Install upstream at specific version
             print(f"Installing {upstream_package}=={upstream_version}")
             install_result = subprocess.run(
                 [str(pip), "install", f"{upstream_package}=={upstream_version}"],
                 capture_output=True,
                 text=True,
-                timeout=timeout
+                timeout=timeout,
             )
-            
+
             if install_result.returncode != 0:
                 return self._create_error_result(
-                    test_id, upstream_package, upstream_version,
-                    downstream_package, started_at,
-                    f"Failed to install {upstream_package}: {install_result.stderr}"
+                    test_id,
+                    upstream_package,
+                    upstream_version,
+                    downstream_package,
+                    started_at,
+                    f"Failed to install {upstream_package}: {install_result.stderr}",
                 )
-            
+
             # Install downstream package
             print(f"Installing {downstream_package}")
             downstream_install = subprocess.run(
                 [str(pip), "install", downstream_package],
                 capture_output=True,
                 text=True,
-                timeout=timeout
+                timeout=timeout,
             )
-            
+
             if downstream_install.returncode != 0:
                 return self._create_error_result(
-                    test_id, upstream_package, upstream_version,
-                    downstream_package, started_at,
-                    f"Failed to install {downstream_package}: {downstream_install.stderr}"
+                    test_id,
+                    upstream_package,
+                    upstream_version,
+                    downstream_package,
+                    started_at,
+                    f"Failed to install {downstream_package}: {downstream_install.stderr}",
                 )
-            
+
             # Get downstream version
             version_check = subprocess.run(
-                [str(pip), "show", downstream_package],
-                capture_output=True,
-                text=True
+                [str(pip), "show", downstream_package], capture_output=True, text=True
             )
             downstream_version = "unknown"
-            for line in version_check.stdout.split('\n'):
-                if line.startswith('Version:'):
-                    downstream_version = line.split(':', 1)[1].strip()
-            
+            for line in version_check.stdout.split("\n"):
+                if line.startswith("Version:"):
+                    downstream_version = line.split(":", 1)[1].strip()
+
             # Get commit hash (if git repo)
             commit_hash = "unknown"
-            
+
             # Run tests
             print(f"Running: {test_command}")
             test_result = subprocess.run(
@@ -547,13 +550,13 @@ class TestOrchestrator:
                 capture_output=True,
                 text=True,
                 timeout=timeout,
-                cwd=tmpdir
+                cwd=tmpdir,
             )
-            
+
             finished_at = datetime.now()
-            
-            status = 'pass' if test_result.returncode == 0 else 'fail'
-            
+
+            status = "pass" if test_result.returncode == 0 else "fail"
+
             result = TestResult(
                 test_id=test_id,
                 upstream_package=upstream_package,
@@ -567,19 +570,22 @@ class TestOrchestrator:
                 finished_at=finished_at,
                 output=test_result.stdout + "\n" + test_result.stderr,
                 exit_code=test_result.returncode,
-                environment={
-                    'python_version': python_version
-                }
+                environment={"python_version": python_version},
             )
-            
+
             # Store in ledger
             self.results_ledger.add_result(result)
-            
+
             return result
-    
+
     def _create_error_result(
-        self, test_id, upstream_package, upstream_version,
-        downstream_package, started_at, error_msg
+        self,
+        test_id,
+        upstream_package,
+        upstream_version,
+        downstream_package,
+        started_at,
+        error_msg,
     ) -> TestResult:
         """Helper to create error result."""
         return TestResult(
@@ -590,41 +596,38 @@ class TestOrchestrator:
             downstream_version="unknown",
             test_command="",
             commit_hash="unknown",
-            status='error',
+            status="error",
             started_at=started_at,
             finished_at=datetime.now(),
             output=error_msg,
             exit_code=-1,
-            environment={}
+            environment={},
         )
-    
+
     def test_all_dependents(
-        self,
-        upstream_package: str,
-        upstream_version: str,
-        graph: DependencyGraph
+        self, upstream_package: str, upstream_version: str, graph: DependencyGraph
     ) -> list[TestResult]:
         """
         Test all registered dependents of a package.
         """
         dependents = graph.get_dependents(upstream_package)
         results = []
-        
+
         for edge in dependents:
-            downstream = edge['downstream']
-            test_cmd = edge['metadata'].get('test_command', 'pytest')
-            
+            downstream = edge["downstream"]
+            test_cmd = edge["metadata"].get("test_command", "pytest")
+
             print(f"\nTesting {downstream}...")
             result = self.run_test(
                 upstream_package=upstream_package,
                 upstream_version=upstream_version,
                 downstream_package=downstream,
-                test_command=test_cmd
+                test_command=test_cmd,
             )
             results.append(result)
-            
+
             print(f"Result: {result['status']}")
-        
+
         return results
 ```
 
@@ -640,88 +643,89 @@ from pathlib import Path
 import json
 from dol import Files
 
+
 class ResultsLedger(MutableMapping):
     """
     Store test results with test_id as key.
-    
+
     Uses dol for storage abstraction.
     """
-    
+
     def __init__(self, store_path: str = None):
         if store_path is None:
             import appdirs
+
             store_path = Path(appdirs.user_data_dir("wary")) / "results"
-        
-        self._store = Files(store_path, mode='t')
-    
+
+        self._store = Files(store_path, mode="t")
+
     def __getitem__(self, test_id: str) -> TestResult:
         return json.loads(self._store[f"{test_id}.json"])
-    
+
     def __setitem__(self, test_id: str, result: TestResult):
         self._store[f"{test_id}.json"] = json.dumps(result, default=str)
-    
+
     def __delitem__(self, test_id: str):
         del self._store[f"{test_id}.json"]
-    
+
     def __iter__(self):
         for key in self._store:
-            yield key.replace('.json', '')
-    
+            yield key.replace(".json", "")
+
     def __len__(self):
         return len(list(self._store))
-    
+
     def add_result(self, result: TestResult):
         """Add a test result."""
-        self[result['test_id']] = result
-    
+        self[result["test_id"]] = result
+
     def query_results(
         self,
         upstream_package: str = None,
         downstream_package: str = None,
         status: str = None,
-        after: datetime = None
+        after: datetime = None,
     ) -> list[TestResult]:
         """Query results with filters."""
         results = []
-        
+
         for test_id in self:
             result = self[test_id]
-            
-            if upstream_package and result['upstream_package'] != upstream_package:
+
+            if upstream_package and result["upstream_package"] != upstream_package:
                 continue
-            if downstream_package and result['downstream_package'] != downstream_package:
+            if (
+                downstream_package
+                and result["downstream_package"] != downstream_package
+            ):
                 continue
-            if status and result['status'] != status:
+            if status and result["status"] != status:
                 continue
             if after:
-                result_time = datetime.fromisoformat(result['started_at'])
+                result_time = datetime.fromisoformat(result["started_at"])
                 if result_time < after:
                     continue
-            
+
             results.append(result)
-        
+
         return results
-    
+
     def get_latest_result(
-        self,
-        upstream_package: str,
-        downstream_package: str
+        self, upstream_package: str, downstream_package: str
     ) -> TestResult | None:
         """Get most recent result for package pair."""
         results = self.query_results(
-            upstream_package=upstream_package,
-            downstream_package=downstream_package
+            upstream_package=upstream_package, downstream_package=downstream_package
         )
-        
+
         if not results:
             return None
-        
+
         # Sort by started_at descending
         results.sort(
-            key=lambda r: datetime.fromisoformat(r['started_at']),
-            reverse=True
+            key=lambda r: datetime.fromisoformat(r["started_at"]), reverse=True
         )
-        
+
         return results[0]
 ```
 
@@ -737,17 +741,19 @@ from wary.watcher import VersionWatcher
 from wary.orchestrator import TestOrchestrator
 from wary.ledger import ResultsLedger
 
+
 @click.group()
 def cli():
     """Dependency Watch - Monitor package dependencies and test breakage."""
     pass
 
+
 @cli.command()
-@click.argument('upstream')
-@click.argument('downstream')
-@click.option('--test-cmd', default='pytest', help='Test command to run')
-@click.option('--constraint', default='', help='Version constraint')
-@click.option('--contact', default='', help='Contact email')
+@click.argument("upstream")
+@click.argument("downstream")
+@click.option("--test-cmd", default="pytest", help="Test command to run")
+@click.option("--constraint", default="", help="Version constraint")
+@click.option("--contact", default="", help="Contact email")
 def register(upstream, downstream, test_cmd, constraint, contact):
     """Register a dependent package."""
     graph = DependencyGraph()
@@ -756,103 +762,101 @@ def register(upstream, downstream, test_cmd, constraint, contact):
         downstream=downstream,
         constraint=constraint,
         test_command=test_cmd,
-        contact=contact
+        contact=contact,
     )
     click.echo(f"✓ Registered {downstream} as dependent of {upstream}")
 
+
 @cli.command()
-@click.argument('package')
+@click.argument("package")
 def list_dependents(package):
     """List all registered dependents of a package."""
     graph = DependencyGraph()
     dependents = graph.get_dependents(package)
-    
+
     if not dependents:
         click.echo(f"No dependents registered for {package}")
         return
-    
+
     click.echo(f"Dependents of {package}:")
     for edge in dependents:
         click.echo(f"  - {edge['downstream']}")
         click.echo(f"    Constraint: {edge['constraint']}")
         click.echo(f"    Test command: {edge['metadata'].get('test_command', 'N/A')}")
 
+
 @cli.command()
-@click.argument('upstream')
-@click.argument('version')
+@click.argument("upstream")
+@click.argument("version")
 def test(upstream, version):
     """Test all dependents of a package at a specific version."""
     graph = DependencyGraph()
     orchestrator = TestOrchestrator()
-    
+
     click.echo(f"Testing dependents of {upstream}@{version}...")
     results = orchestrator.test_all_dependents(upstream, version, graph)
-    
+
     click.echo("\nResults:")
     for result in results:
-        status_color = 'green' if result['status'] == 'pass' else 'red'
-        click.secho(
-            f"  {result['downstream']}: {result['status']}",
-            fg=status_color
-        )
+        status_color = "green" if result["status"] == "pass" else "red"
+        click.secho(f"  {result['downstream']}: {result['status']}", fg=status_color)
+
 
 @cli.command()
-@click.argument('packages', nargs=-1)
-@click.option('--interval', default=300, help='Check interval in seconds')
+@click.argument("packages", nargs=-1)
+@click.option("--interval", default=300, help="Check interval in seconds")
 def watch(packages, interval):
     """Watch packages for new versions and test dependents."""
     if not packages:
         click.echo("No packages specified")
         return
-    
+
     watcher = VersionWatcher()
     graph = DependencyGraph()
     orchestrator = TestOrchestrator()
-    
+
     def on_update(package, old_ver, new_ver):
         click.echo(f"\n🔔 {package}: {old_ver} → {new_ver}")
         click.echo("Testing dependents...")
         orchestrator.test_all_dependents(package, new_ver, graph)
-    
+
     watcher.watch_continuously(
-        packages=list(packages),
-        callback=on_update,
-        interval=interval
+        packages=list(packages), callback=on_update, interval=interval
     )
 
+
 @cli.command()
-@click.argument('package')
-@click.option('--api-key', envvar='LIBRARIES_IO_API_KEY', help='Libraries.io API key')
-@click.option('--depth', default=1, help='Graph depth')
+@click.argument("package")
+@click.option("--api-key", envvar="LIBRARIES_IO_API_KEY", help="Libraries.io API key")
+@click.option("--depth", default=1, help="Graph depth")
 def fetch_graph(package, api_key, depth):
     """Fetch dependency graph from Libraries.io."""
     if not api_key:
         click.echo("Error: LIBRARIES_IO_API_KEY not set")
         return
-    
+
     click.echo(f"Fetching graph for {package} (depth={depth})...")
     graph = build_graph_from_librariesio(package, api_key, depth)
-    
+
     edges = graph.get_all_edges()
     click.echo(f"✓ Fetched {len(edges)} dependency edges")
 
+
 @cli.command()
-@click.option('--upstream', help='Filter by upstream package')
-@click.option('--downstream', help='Filter by downstream package')
-@click.option('--status', help='Filter by status')
+@click.option("--upstream", help="Filter by upstream package")
+@click.option("--downstream", help="Filter by downstream package")
+@click.option("--status", help="Filter by status")
 def results(upstream, downstream, status):
     """Query test results."""
     ledger = ResultsLedger()
     results = ledger.query_results(
-        upstream_package=upstream,
-        downstream_package=downstream,
-        status=status
+        upstream_package=upstream, downstream_package=downstream, status=status
     )
-    
+
     if not results:
         click.echo("No results found")
         return
-    
+
     click.echo(f"Found {len(results)} results:\n")
     for result in results:
         click.echo(f"Test: {result['test_id']}")
@@ -862,7 +866,8 @@ def results(upstream, downstream, status):
         click.echo(f"  Started: {result['started_at']}")
         click.echo()
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     cli()
 ```
 
@@ -908,15 +913,15 @@ from wary import DependencyGraph, TestOrchestrator, VersionWatcher
 # Register dependent
 graph = DependencyGraph()
 graph.register_dependent(
-    upstream='dol',
-    downstream='my-package',
-    test_command='pytest',
-    contact='me@example.com'
+    upstream="dol",
+    downstream="my-package",
+    test_command="pytest",
+    contact="me@example.com",
 )
 
 # Test dependents
 orchestrator = TestOrchestrator()
-results = orchestrator.test_all_dependents('dol', '0.2.52', graph)
+results = orchestrator.test_all_dependents("dol", "0.2.52", graph)
 
 for result in results:
     print(f"{result['downstream']}: {result['status']}")
@@ -924,11 +929,13 @@ for result in results:
 # Watch for updates
 watcher = VersionWatcher()
 
+
 def on_update(pkg, old, new):
     print(f"New version: {pkg} {old} → {new}")
     orchestrator.test_all_dependents(pkg, new, graph)
 
-watcher.watch_continuously(['dol', 'i2'], on_update, interval=300)
+
+watcher.watch_continuously(["dol", "i2"], on_update, interval=300)
 ```
 
 ---
@@ -1005,44 +1012,48 @@ runs:
 import os
 import sys
 
+
 def main():
-    upstream_packages = os.environ['UPSTREAM'].split(',')
-    test_command = os.environ['TEST_CMD']
-    repo_name = os.environ['REPO_NAME']
-    repo_url = os.environ['REPO_URL']
-    api_url = os.environ.get('API_URL')
-    api_key = os.environ.get('API_KEY')
-    
+    upstream_packages = os.environ["UPSTREAM"].split(",")
+    test_command = os.environ["TEST_CMD"]
+    repo_name = os.environ["REPO_NAME"]
+    repo_url = os.environ["REPO_URL"]
+    api_url = os.environ.get("API_URL")
+    api_key = os.environ.get("API_KEY")
+
     if api_url:
         # Register via API (Phase 3)
         import requests
+
         for upstream in upstream_packages:
             response = requests.post(
                 f"{api_url}/api/dependents",
                 json={
-                    'upstream': upstream.strip(),
-                    'downstream': repo_name,
-                    'test_command': test_command,
-                    'repo_url': repo_url
+                    "upstream": upstream.strip(),
+                    "downstream": repo_name,
+                    "test_command": test_command,
+                    "repo_url": repo_url,
                 },
-                headers={'Authorization': f'Bearer {api_key}'}
+                headers={"Authorization": f"Bearer {api_key}"},
             )
             print(f"Registered {repo_name} → {upstream}: {response.status_code}")
     else:
         # Register locally (Phase 1/2)
         from wary import DependencyGraph
+
         graph = DependencyGraph()
-        
+
         for upstream in upstream_packages:
             graph.register_dependent(
                 upstream=upstream.strip(),
                 downstream=repo_name,
                 test_command=test_command,
-                repo_url=repo_url
+                repo_url=repo_url,
             )
             print(f"✓ Registered {repo_name} as dependent of {upstream}")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()
 ```
 
@@ -1103,96 +1114,96 @@ import os
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+
 def main():
-    package_name = os.environ.get('PKG_NAME')
-    package_version = os.environ.get('PKG_VERSION')
-    api_url = os.environ.get('API_URL')
-    api_key = os.environ.get('API_KEY')
-    max_parallel = int(os.environ.get('MAX_PARALLEL', '3'))
-    
+    package_name = os.environ.get("PKG_NAME")
+    package_version = os.environ.get("PKG_VERSION")
+    api_url = os.environ.get("API_URL")
+    api_key = os.environ.get("API_KEY")
+    max_parallel = int(os.environ.get("MAX_PARALLEL", "3"))
+
     # Auto-detect package name from repo
     if not package_name:
-        repo = os.environ['GITHUB_REPO']
-        package_name = repo.split('/')[-1].replace('-', '_')
-    
+        repo = os.environ["GITHUB_REPO"]
+        package_name = repo.split("/")[-1].replace("-", "_")
+
     # Auto-detect version from git tag
     if not package_version:
-        ref = os.environ['GITHUB_REF']
-        if ref.startswith('refs/tags/v'):
-            package_version = ref.replace('refs/tags/v', '')
-        elif ref.startswith('refs/tags/'):
-            package_version = ref.replace('refs/tags/', '')
+        ref = os.environ["GITHUB_REF"]
+        if ref.startswith("refs/tags/v"):
+            package_version = ref.replace("refs/tags/v", "")
+        elif ref.startswith("refs/tags/"):
+            package_version = ref.replace("refs/tags/", "")
         else:
             print("Could not auto-detect version from ref:", ref)
             sys.exit(1)
-    
+
     print(f"Testing dependents of {package_name}@{package_version}")
-    
+
     if api_url:
         # Trigger via API (Phase 3)
         import requests
+
         response = requests.post(
             f"{api_url}/api/test",
-            json={
-                'upstream': package_name,
-                'version': package_version
-            },
-            headers={'Authorization': f'Bearer {api_key}'}
+            json={"upstream": package_name, "version": package_version},
+            headers={"Authorization": f"Bearer {api_key}"},
         )
         print(f"Triggered tests via API: {response.status_code}")
         print(response.json())
     else:
         # Run locally
         from wary import DependencyGraph, TestOrchestrator
-        
+
         graph = DependencyGraph()
         orchestrator = TestOrchestrator()
-        
+
         dependents = graph.get_dependents(package_name)
         print(f"Found {len(dependents)} dependents")
-        
+
         if not dependents:
             print("No dependents to test")
             return
-        
+
         # Test in parallel
         with ThreadPoolExecutor(max_workers=max_parallel) as executor:
             futures = []
             for edge in dependents:
-                downstream = edge['downstream']
-                test_cmd = edge['metadata'].get('test_command', 'pytest')
-                
+                downstream = edge["downstream"]
+                test_cmd = edge["metadata"].get("test_command", "pytest")
+
                 future = executor.submit(
                     orchestrator.run_test,
                     upstream_package=package_name,
                     upstream_version=package_version,
                     downstream_package=downstream,
-                    test_command=test_cmd
+                    test_command=test_cmd,
                 )
                 futures.append((downstream, future))
-            
+
             results = []
             for downstream, future in futures:
                 try:
                     result = future.result(timeout=600)
                     results.append(result)
-                    status_emoji = '✓' if result['status'] == 'pass' else '✗'
+                    status_emoji = "✓" if result["status"] == "pass" else "✗"
                     print(f"{status_emoji} {downstream}: {result['status']}")
                 except Exception as e:
                     print(f"✗ {downstream}: ERROR - {e}")
-        
+
         # Summary
-        passed = sum(1 for r in results if r['status'] == 'pass')
-        failed = sum(1 for r in results if r['status'] == 'fail')
-        
+        passed = sum(1 for r in results if r["status"] == "pass")
+        failed = sum(1 for r in results if r["status"] == "fail")
+
         print(f"\nSummary: {passed} passed, {failed} failed")
-        
+
         if failed > 0:
             print("\n⚠️  Some dependents failed. Consider notifying maintainers.")
             # Could exit with error code to fail the workflow
             # sys.exit(1)
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()
 ```
 
@@ -1251,83 +1262,82 @@ import os
 import requests
 from wary import ResultsLedger
 
+
 def main():
-    upstream = os.environ['UPSTREAM']
-    version = os.environ['VERSION']
-    method = os.environ['METHOD']
-    
+    upstream = os.environ["UPSTREAM"]
+    version = os.environ["VERSION"]
+    method = os.environ["METHOD"]
+
     ledger = ResultsLedger()
-    
+
     # Get recent failures
-    failures = ledger.query_results(
-        upstream_package=upstream,
-        status='fail'
-    )
-    
+    failures = ledger.query_results(upstream_package=upstream, status="fail")
+
     # Filter to this version
-    failures = [
-        r for r in failures
-        if r['upstream_version'] == version
-    ]
-    
+    failures = [r for r in failures if r["upstream_version"] == version]
+
     if not failures:
         print("No failures to notify")
         return
-    
+
     print(f"Found {len(failures)} failures for {upstream}@{version}")
-    
-    if method == 'github-issue':
+
+    if method == "github-issue":
         create_github_issues(upstream, version, failures)
-    elif method == 'webhook':
+    elif method == "webhook":
         send_webhook(upstream, version, failures)
-    elif method == 'email':
+    elif method == "email":
         send_emails(upstream, version, failures)
+
 
 def create_github_issues(upstream, version, failures):
     """Create GitHub issues for failures."""
-    token = os.environ.get('GITHUB_TOKEN')
+    token = os.environ.get("GITHUB_TOKEN")
     if not token:
         print("GITHUB_TOKEN not set")
         return
-    
+
     for failure in failures:
-        downstream = failure['downstream_package']
-        
+        downstream = failure["downstream_package"]
+
         # Extract owner/repo from downstream if it's a GitHub repo
         # (would need to be stored in metadata)
         # For now, skip if we don't have repo info
-        
+
         print(f"Would create issue for {downstream}")
+
 
 def send_webhook(upstream, version, failures):
     """Send webhook notification."""
-    url = os.environ.get('WEBHOOK_URL')
+    url = os.environ.get("WEBHOOK_URL")
     if not url:
         print("WEBHOOK_URL not set")
         return
-    
+
     data = {
-        'upstream': upstream,
-        'version': version,
-        'failures': [
+        "upstream": upstream,
+        "version": version,
+        "failures": [
             {
-                'downstream': f['downstream_package'],
-                'test_id': f['test_id'],
-                'output': f['output'][:500]  # Truncate
+                "downstream": f["downstream_package"],
+                "test_id": f["test_id"],
+                "output": f["output"][:500],  # Truncate
             }
             for f in failures
-        ]
+        ],
     }
-    
+
     response = requests.post(url, json=data)
     print(f"Webhook sent: {response.status_code}")
+
 
 def send_emails(upstream, version, failures):
     """Send email notifications."""
     # Would need email credentials
     print("Email notifications not yet implemented")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()
 ```
 
@@ -1405,7 +1415,7 @@ from wary import DependencyGraph, TestOrchestrator, ResultsLedger, VersionWatche
 spec = APISpec(
     title="wary API",
     version="1.0.0",
-    description="Dependency monitoring and testing service"
+    description="Dependency monitoring and testing service",
 )
 
 # Shared instances
@@ -1414,99 +1424,105 @@ orchestrator = TestOrchestrator()
 ledger = ResultsLedger()
 watcher = VersionWatcher()
 
+
 # Define resources
 class DependentsResource(APIResource):
     """Manage dependency registrations."""
-    
+
     def get(self, upstream: str):
         """Get dependents of a package."""
         dependents = graph.get_dependents(upstream)
-        return {'dependents': dependents}
-    
+        return {"dependents": dependents}
+
     def post(self):
         """Register a new dependent."""
         data = self.get_json()
-        upstream = data['upstream']
-        downstream = data['downstream']
-        
+        upstream = data["upstream"]
+        downstream = data["downstream"]
+
         graph.register_dependent(
             upstream=upstream,
             downstream=downstream,
-            constraint=data.get('constraint', ''),
-            test_command=data.get('test_command', 'pytest'),
-            contact=data.get('contact', ''),
-            repo_url=data.get('repo_url', '')
+            constraint=data.get("constraint", ""),
+            test_command=data.get("test_command", "pytest"),
+            contact=data.get("contact", ""),
+            repo_url=data.get("repo_url", ""),
         )
-        
-        return {'status': 'registered'}, 201
+
+        return {"status": "registered"}, 201
+
 
 class TestResource(APIResource):
     """Trigger tests for dependents."""
-    
+
     def post(self):
         """Test all dependents of a package at a version."""
         data = self.get_json()
-        upstream = data['upstream']
-        version = data['version']
-        
+        upstream = data["upstream"]
+        version = data["version"]
+
         # Trigger tests (could be async)
         results = orchestrator.test_all_dependents(upstream, version, graph)
-        
+
         return {
-            'status': 'completed',
-            'results': [
+            "status": "completed",
+            "results": [
                 {
-                    'downstream': r['downstream_package'],
-                    'status': r['status'],
-                    'test_id': r['test_id']
+                    "downstream": r["downstream_package"],
+                    "status": r["status"],
+                    "test_id": r["test_id"],
                 }
                 for r in results
-            ]
+            ],
         }
+
 
 class ResultsResource(APIResource):
     """Query test results."""
-    
+
     def get(self):
         """Get test results with optional filters."""
-        upstream = self.get_query_param('upstream')
-        downstream = self.get_query_param('downstream')
-        status = self.get_query_param('status')
-        
+        upstream = self.get_query_param("upstream")
+        downstream = self.get_query_param("downstream")
+        status = self.get_query_param("status")
+
         results = ledger.query_results(
-            upstream_package=upstream,
-            downstream_package=downstream,
-            status=status
+            upstream_package=upstream, downstream_package=downstream, status=status
         )
-        
-        return {'results': results}
+
+        return {"results": results}
+
 
 class WatchResource(APIResource):
     """Manage version watching."""
-    
+
     def post(self):
         """Add a package to watch list."""
         data = self.get_json()
-        package = data['package']
-        
+        package = data["package"]
+
         # Store in watch list (would need persistent storage)
-        return {'status': 'watching', 'package': package}
+        return {"status": "watching", "package": package}
+
 
 # Register resources
-spec.add_resource('/api/dependents', DependentsResource)
-spec.add_resource('/api/dependents/<string:upstream>', DependentsResource)
-spec.add_resource('/api/test', TestResource)
-spec.add_resource('/api/results', ResultsResource)
-spec.add_resource('/api/watch', WatchResource)
+spec.add_resource("/api/dependents", DependentsResource)
+spec.add_resource("/api/dependents/<string:upstream>", DependentsResource)
+spec.add_resource("/api/test", TestResource)
+spec.add_resource("/api/results", ResultsResource)
+spec.add_resource("/api/watch", WatchResource)
+
 
 # Create app
 def create_app():
     """Create Flask app from qh spec."""
     from qh import create_flask_app
+
     app = create_flask_app(spec)
     return app
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     app = create_app()
     app.run(debug=True)
 ```
@@ -1527,40 +1543,46 @@ from wary import DependencyGraph, ResultsLedger
 # Create app
 app = App(title="wary Dashboard")
 
+
 # Home page
 @app.page("/", title="Home")
 def home():
     """Main dashboard page."""
     graph = DependencyGraph()
     ledger = ResultsLedger()
-    
+
     # Get stats
     total_edges = len(graph.get_all_edges())
     total_results = len(list(ledger))
-    
-    recent_failures = ledger.query_results(status='fail')[-10:]
-    
-    return Page([
-        Component.heading("wary Dashboard", level=1),
-        Component.stats([
-            {'label': 'Registered Dependencies', 'value': total_edges},
-            {'label': 'Total Tests', 'value': total_results},
-            {'label': 'Recent Failures', 'value': len(recent_failures)}
-        ]),
-        Component.heading("Recent Failures", level=2),
-        Table(
-            columns=['Upstream', 'Downstream', 'Status', 'Date'],
-            rows=[
+
+    recent_failures = ledger.query_results(status="fail")[-10:]
+
+    return Page(
+        [
+            Component.heading("wary Dashboard", level=1),
+            Component.stats(
                 [
-                    r['upstream_package'],
-                    r['downstream_package'],
-                    r['status'],
-                    r['started_at']
+                    {"label": "Registered Dependencies", "value": total_edges},
+                    {"label": "Total Tests", "value": total_results},
+                    {"label": "Recent Failures", "value": len(recent_failures)},
                 ]
-                for r in recent_failures
-            ]
-        )
-    ])
+            ),
+            Component.heading("Recent Failures", level=2),
+            Table(
+                columns=["Upstream", "Downstream", "Status", "Date"],
+                rows=[
+                    [
+                        r["upstream_package"],
+                        r["downstream_package"],
+                        r["status"],
+                        r["started_at"],
+                    ]
+                    for r in recent_failures
+                ],
+            ),
+        ]
+    )
+
 
 # Package details page
 @app.page("/package/<package_name>", title="Package Details")
@@ -1568,78 +1590,92 @@ def package_details(package_name):
     """Details for a specific package."""
     graph = DependencyGraph()
     ledger = ResultsLedger()
-    
+
     dependents = graph.get_dependents(package_name)
     results = ledger.query_results(upstream_package=package_name)
-    
+
     # Calculate pass rate
     if results:
-        pass_count = sum(1 for r in results if r['status'] == 'pass')
+        pass_count = sum(1 for r in results if r["status"] == "pass")
         pass_rate = (pass_count / len(results)) * 100
     else:
         pass_rate = 0
-    
-    return Page([
-        Component.heading(f"Package: {package_name}", level=1),
-        Component.stats([
-            {'label': 'Dependents', 'value': len(dependents)},
-            {'label': 'Total Tests', 'value': len(results)},
-            {'label': 'Pass Rate', 'value': f"{pass_rate:.1f}%"}
-        ]),
-        Component.heading("Dependents", level=2),
-        Table(
-            columns=['Package', 'Constraint', 'Test Command'],
-            rows=[
+
+    return Page(
+        [
+            Component.heading(f"Package: {package_name}", level=1),
+            Component.stats(
                 [
-                    d['downstream'],
-                    d['constraint'],
-                    d['metadata'].get('test_command', 'N/A')
+                    {"label": "Dependents", "value": len(dependents)},
+                    {"label": "Total Tests", "value": len(results)},
+                    {"label": "Pass Rate", "value": f"{pass_rate:.1f}%"},
                 ]
-                for d in dependents
-            ]
-        ),
-        Component.heading("Test History", level=2),
-        Chart(
-            type='line',
-            data={
-                'labels': [r['started_at'] for r in results[-20:]],
-                'datasets': [{
-                    'label': 'Pass/Fail',
-                    'data': [1 if r['status'] == 'pass' else 0 for r in results[-20:]]
-                }]
-            }
-        )
-    ])
+            ),
+            Component.heading("Dependents", level=2),
+            Table(
+                columns=["Package", "Constraint", "Test Command"],
+                rows=[
+                    [
+                        d["downstream"],
+                        d["constraint"],
+                        d["metadata"].get("test_command", "N/A"),
+                    ]
+                    for d in dependents
+                ],
+            ),
+            Component.heading("Test History", level=2),
+            Chart(
+                type="line",
+                data={
+                    "labels": [r["started_at"] for r in results[-20:]],
+                    "datasets": [
+                        {
+                            "label": "Pass/Fail",
+                            "data": [
+                                1 if r["status"] == "pass" else 0 for r in results[-20:]
+                            ],
+                        }
+                    ],
+                },
+            ),
+        ]
+    )
+
 
 # Registration page
 @app.page("/register", title="Register Dependent")
 def register():
     """Form to register a new dependent."""
-    
+
     def handle_submit(form_data):
         graph = DependencyGraph()
         graph.register_dependent(
-            upstream=form_data['upstream'],
-            downstream=form_data['downstream'],
-            constraint=form_data.get('constraint', ''),
-            test_command=form_data.get('test_command', 'pytest'),
-            contact=form_data.get('contact', '')
+            upstream=form_data["upstream"],
+            downstream=form_data["downstream"],
+            constraint=form_data.get("constraint", ""),
+            test_command=form_data.get("test_command", "pytest"),
+            contact=form_data.get("contact", ""),
         )
         return {"success": True, "message": "Registered successfully"}
-    
-    return Page([
-        Component.heading("Register Dependent Package", level=1),
-        Component.form([
-            Input(name='upstream', label='Upstream Package', required=True),
-            Input(name='downstream', label='Your Package', required=True),
-            Input(name='constraint', label='Version Constraint'),
-            Input(name='test_command', label='Test Command', default='pytest'),
-            Input(name='contact', label='Contact Email'),
-            Button(label='Register', on_click=handle_submit)
-        ])
-    ])
 
-if __name__ == '__main__':
+    return Page(
+        [
+            Component.heading("Register Dependent Package", level=1),
+            Component.form(
+                [
+                    Input(name="upstream", label="Upstream Package", required=True),
+                    Input(name="downstream", label="Your Package", required=True),
+                    Input(name="constraint", label="Version Constraint"),
+                    Input(name="test_command", label="Test Command", default="pytest"),
+                    Input(name="contact", label="Contact Email"),
+                    Button(label="Register", on_click=handle_submit),
+                ]
+            ),
+        ]
+    )
+
+
+if __name__ == "__main__":
     app.run(port=8000)
 ```
 
@@ -1663,13 +1699,12 @@ api_app = create_app()
 # Mount UI at / and API at /api
 from werkzeug.middleware.dispatcher import DispatcherMiddleware
 
-application = DispatcherMiddleware(ui_app, {
-    '/api': api_app
-})
+application = DispatcherMiddleware(ui_app, {"/api": api_app})
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     from werkzeug.serving import run_simple
-    run_simple('0.0.0.0', 8000, application, use_reloader=True)
+
+    run_simple("0.0.0.0", 8000, application, use_reloader=True)
 ```
 
 **Docker deployment**:
@@ -1731,17 +1766,18 @@ from dol import wrap_kvs, kv_wrap
 import psycopg2
 import json
 
+
 class PostgresDependencyGraph:
     """
     Dependency graph backed by PostgreSQL.
-    
+
     Still uses dol patterns but with SQL backend.
     """
-    
+
     def __init__(self, connection_string: str):
         self.conn = psycopg2.connect(connection_string)
         self._create_tables()
-    
+
     def _create_tables(self):
         with self.conn.cursor() as cur:
             cur.execute("""
@@ -1757,10 +1793,11 @@ class PostgresDependencyGraph:
                 )
             """)
             self.conn.commit()
-    
+
     def register_dependent(self, upstream, downstream, **kwargs):
         with self.conn.cursor() as cur:
-            cur.execute("""
+            cur.execute(
+                """
                 INSERT INTO dependency_edges 
                 (upstream, downstream, constraint_spec, registered_at, risk_score, metadata)
                 VALUES (%s, %s, %s, NOW(), %s, %s)
@@ -1768,42 +1805,48 @@ class PostgresDependencyGraph:
                 DO UPDATE SET
                     constraint_spec = EXCLUDED.constraint_spec,
                     metadata = EXCLUDED.metadata
-            """, (
-                upstream,
-                downstream,
-                kwargs.get('constraint', ''),
-                kwargs.get('risk_score', 0.5),
-                json.dumps(kwargs.get('metadata', {}))
-            ))
+            """,
+                (
+                    upstream,
+                    downstream,
+                    kwargs.get("constraint", ""),
+                    kwargs.get("risk_score", 0.5),
+                    json.dumps(kwargs.get("metadata", {})),
+                ),
+            )
             self.conn.commit()
-    
+
     def get_dependents(self, upstream: str):
         with self.conn.cursor() as cur:
-            cur.execute("""
+            cur.execute(
+                """
                 SELECT downstream, constraint_spec, risk_score, metadata
                 FROM dependency_edges
                 WHERE upstream = %s
-            """, (upstream,))
-            
+            """,
+                (upstream,),
+            )
+
             return [
                 {
-                    'upstream': upstream,
-                    'downstream': row[0],
-                    'constraint': row[1],
-                    'risk_score': row[2],
-                    'metadata': row[3]
+                    "upstream": upstream,
+                    "downstream": row[0],
+                    "constraint": row[1],
+                    "risk_score": row[2],
+                    "metadata": row[3],
                 }
                 for row in cur.fetchall()
             ]
 
+
 # Similar for ResultsLedger
 class PostgresResultsLedger:
     """Test results backed by PostgreSQL."""
-    
+
     def __init__(self, connection_string: str):
         self.conn = psycopg2.connect(connection_string)
         self._create_tables()
-    
+
     def _create_tables(self):
         with self.conn.cursor() as cur:
             cur.execute("""
@@ -1848,22 +1891,25 @@ from wary.stores import PostgresDependencyGraph, PostgresResultsLedger
 import os
 
 # Shared public instances
-DATABASE_URL = os.environ.get('DATABASE_URL', 'postgresql://localhost/wary')
+DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://localhost/wary")
 
 public_graph = PostgresDependencyGraph(DATABASE_URL)
 public_ledger = PostgresResultsLedger(DATABASE_URL)
 
+
 def register_public_dependent(upstream, downstream, **kwargs):
     """
     Register on public registry.
-    
+
     Anyone can register their package as dependent.
     """
     public_graph.register_dependent(upstream, downstream, **kwargs)
 
+
 def get_public_dependents(upstream):
     """Get all publicly registered dependents."""
     return public_graph.get_dependents(upstream)
+
 
 def query_public_results(**filters):
     """Query public test results."""
@@ -1876,41 +1922,40 @@ def query_public_results(**filters):
 # Add to wary/api.py
 class DiscoveryResource(APIResource):
     """Discover packages in the registry."""
-    
+
     def get(self):
         """Search for packages."""
-        query = self.get_query_param('q', '')
-        
+        query = self.get_query_param("q", "")
+
         # Search in graph
         from wary.registry import public_graph
-        
+
         # Get all edges
         all_edges = public_graph.get_all_edges()
-        
+
         # Filter by query
         if query:
             edges = [
-                e for e in all_edges
-                if query.lower() in e['upstream'].lower()
-                or query.lower() in e['downstream'].lower()
+                e
+                for e in all_edges
+                if query.lower() in e["upstream"].lower()
+                or query.lower() in e["downstream"].lower()
             ]
         else:
             edges = all_edges
-        
+
         # Group by upstream
         packages = {}
         for edge in edges:
-            upstream = edge['upstream']
+            upstream = edge["upstream"]
             if upstream not in packages:
-                packages[upstream] = {
-                    'name': upstream,
-                    'dependents': []
-                }
-            packages[upstream]['dependents'].append(edge['downstream'])
-        
-        return {'packages': list(packages.values())}
+                packages[upstream] = {"name": upstream, "dependents": []}
+            packages[upstream]["dependents"].append(edge["downstream"])
 
-spec.add_resource('/api/discover', DiscoveryResource)
+        return {"packages": list(packages.values())}
+
+
+spec.add_resource("/api/discover", DiscoveryResource)
 ```
 
 ---
@@ -2109,15 +2154,16 @@ Use ML to predict breakage probability:
 from sklearn.ensemble import RandomForestClassifier
 import numpy as np
 
+
 class RiskScorer:
     """
     Predict breakage risk based on historical data.
     """
-    
+
     def __init__(self):
         self.model = RandomForestClassifier()
         self.trained = False
-    
+
     def extract_features(self, edge: DependencyEdge, history: list[TestResult]):
         """
         Extract features for prediction:
@@ -2128,40 +2174,40 @@ class RiskScorer:
         """
         if not history:
             return np.array([0.5] * 10)
-        
-        pass_count = sum(1 for r in history if r['status'] == 'pass')
+
+        pass_count = sum(1 for r in history if r["status"] == "pass")
         pass_rate = pass_count / len(history)
-        
+
         # More features...
         features = [
             pass_rate,
             len(history),
             # ...
         ]
-        
+
         return np.array(features)
-    
+
     def train(self, training_data):
         """Train model on historical data."""
         X = []
         y = []
-        
+
         for edge, history in training_data:
             features = self.extract_features(edge, history)
             # Label: 1 if most recent test failed, 0 otherwise
-            label = 1 if history[-1]['status'] == 'fail' else 0
-            
+            label = 1 if history[-1]["status"] == "fail" else 0
+
             X.append(features)
             y.append(label)
-        
+
         self.model.fit(X, y)
         self.trained = True
-    
+
     def predict_risk(self, edge: DependencyEdge, history: list[TestResult]) -> float:
         """Predict breakage probability (0-1)."""
         if not self.trained:
             return 0.5  # Default
-        
+
         features = self.extract_features(edge, history)
         prob = self.model.predict_proba([features])[0][1]
         return float(prob)
@@ -2179,39 +2225,37 @@ import hashlib
 
 app = Flask(__name__)
 
-@app.route('/webhooks/pypi', methods=['POST'])
+
+@app.route("/webhooks/pypi", methods=["POST"])
 def pypi_webhook():
     """
     Receive PyPI webhook for new releases.
-    
+
     Configure at: https://pypi.org/manage/account/
     """
     # Verify signature
-    signature = request.headers.get('X-PyPI-Signature')
-    secret = os.environ['PYPI_WEBHOOK_SECRET']
-    
+    signature = request.headers.get("X-PyPI-Signature")
+    secret = os.environ["PYPI_WEBHOOK_SECRET"]
+
     payload = request.get_data()
-    expected = hmac.new(
-        secret.encode(),
-        payload,
-        hashlib.sha256
-    ).hexdigest()
-    
+    expected = hmac.new(secret.encode(), payload, hashlib.sha256).hexdigest()
+
     if signature != expected:
-        return {'error': 'Invalid signature'}, 401
-    
+        return {"error": "Invalid signature"}, 401
+
     data = request.json
-    package = data['name']
-    version = data['version']
-    
+    package = data["name"]
+    version = data["version"]
+
     # Trigger tests
     from wary import DependencyGraph, TestOrchestrator
+
     graph = DependencyGraph()
     orchestrator = TestOrchestrator()
-    
+
     orchestrator.test_all_dependents(package, version, graph)
-    
-    return {'status': 'triggered'}, 200
+
+    return {"status": "triggered"}, 200
 ```
 
 ### Advanced Notifications
@@ -2222,34 +2266,35 @@ Integrate with Slack, Discord, email:
 # wary/notifier.py
 import requests
 
+
 class SlackNotifier:
     def __init__(self, webhook_url):
         self.webhook_url = webhook_url
-    
+
     def notify_failure(self, result: TestResult):
         message = {
-            'text': f"⚠️ Test failure",
-            'blocks': [
+            "text": f"⚠️ Test failure",
+            "blocks": [
                 {
-                    'type': 'section',
-                    'text': {
-                        'type': 'mrkdwn',
-                        'text': (
+                    "type": "section",
+                    "text": {
+                        "type": "mrkdwn",
+                        "text": (
                             f"*{result['downstream_package']}* failed tests "
                             f"with *{result['upstream_package']}@{result['upstream_version']}*"
-                        )
-                    }
+                        ),
+                    },
                 },
                 {
-                    'type': 'section',
-                    'text': {
-                        'type': 'mrkdwn',
-                        'text': f"```{result['output'][:500]}```"
-                    }
-                }
-            ]
+                    "type": "section",
+                    "text": {
+                        "type": "mrkdwn",
+                        "text": f"```{result['output'][:500]}```",
+                    },
+                },
+            ],
         }
-        
+
         requests.post(self.webhook_url, json=message)
 ```
 
@@ -2264,22 +2309,22 @@ class SlackNotifier:
 import pytest
 from wary import DependencyGraph
 
+
 def test_register_dependent():
-    graph = DependencyGraph(store_path='/tmp/test_graph')
-    
+    graph = DependencyGraph(store_path="/tmp/test_graph")
+
     graph.register_dependent(
-        upstream='dol',
-        downstream='my-package',
-        test_command='pytest'
+        upstream="dol", downstream="my-package", test_command="pytest"
     )
-    
-    dependents = graph.get_dependents('dol')
+
+    dependents = graph.get_dependents("dol")
     assert len(dependents) == 1
-    assert dependents[0]['downstream'] == 'my-package'
+    assert dependents[0]["downstream"] == "my-package"
+
 
 def test_get_dependents_empty():
-    graph = DependencyGraph(store_path='/tmp/test_graph2')
-    assert graph.get_dependents('nonexistent') == []
+    graph = DependencyGraph(store_path="/tmp/test_graph2")
+    assert graph.get_dependents("nonexistent") == []
 ```
 
 ### Integration Tests
@@ -2287,39 +2332,33 @@ def test_get_dependents_empty():
 ```python
 # tests/test_integration.py
 import pytest
-from wary import (
-    DependencyGraph,
-    VersionWatcher,
-    TestOrchestrator,
-    ResultsLedger
-)
+from wary import DependencyGraph, VersionWatcher, TestOrchestrator, ResultsLedger
+
 
 @pytest.mark.integration
 def test_full_workflow():
     """Test complete workflow from registration to testing."""
     # Register
-    graph = DependencyGraph(store_path='/tmp/test_integration')
+    graph = DependencyGraph(store_path="/tmp/test_integration")
     graph.register_dependent(
-        upstream='requests',
-        downstream='my-package',
-        test_command='echo "test passed"'
+        upstream="requests", downstream="my-package", test_command='echo "test passed"'
     )
-    
+
     # Watch
-    watcher = VersionWatcher(store_path='/tmp/test_versions')
-    latest = watcher.get_latest_version('requests')
+    watcher = VersionWatcher(store_path="/tmp/test_versions")
+    latest = watcher.get_latest_version("requests")
     assert latest is not None
-    
+
     # Test
     orchestrator = TestOrchestrator()
-    results = orchestrator.test_all_dependents('requests', latest, graph)
-    
+    results = orchestrator.test_all_dependents("requests", latest, graph)
+
     assert len(results) == 1
-    assert results[0]['status'] == 'pass'
-    
+    assert results[0]["status"] == "pass"
+
     # Query results
-    ledger = ResultsLedger(store_path='/tmp/test_results')
-    queried = ledger.query_results(upstream_package='requests')
+    ledger = ResultsLedger(store_path="/tmp/test_results")
+    queried = ledger.query_results(upstream_package="requests")
     assert len(queried) >= 1
 ```
 

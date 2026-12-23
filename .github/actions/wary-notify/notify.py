@@ -6,17 +6,17 @@ from wary import ResultsLedger
 
 
 def main():
-    upstream = os.environ['UPSTREAM']
-    version = os.environ['VERSION']
-    method = os.environ['METHOD']
+    upstream = os.environ["UPSTREAM"]
+    version = os.environ["VERSION"]
+    method = os.environ["METHOD"]
 
     ledger = ResultsLedger()
 
     # Get recent failures
-    failures = ledger.query_results(upstream_package=upstream, status='fail')
+    failures = ledger.query_results(upstream_package=upstream, status="fail")
 
     # Filter to this version
-    failures = [r for r in failures if r['upstream_version'] == version]
+    failures = [r for r in failures if r["upstream_version"] == version]
 
     if not failures:
         print("No failures to notify")
@@ -24,35 +24,35 @@ def main():
 
     print(f"Found {len(failures)} failures for {upstream}@{version}")
 
-    if method == 'github-issue':
+    if method == "github-issue":
         create_github_issues(upstream, version, failures)
-    elif method == 'webhook':
+    elif method == "webhook":
         send_webhook(upstream, version, failures)
-    elif method == 'slack':
+    elif method == "slack":
         send_slack(upstream, version, failures)
 
 
 def create_github_issues(upstream, version, failures):
     """Create GitHub issues for failures."""
-    token = os.environ.get('GITHUB_TOKEN')
+    token = os.environ.get("GITHUB_TOKEN")
     if not token:
         print("GITHUB_TOKEN not set")
         return
 
     for failure in failures:
-        downstream = failure['downstream_package']
+        downstream = failure["downstream_package"]
 
         # Extract owner/repo from downstream if it's a GitHub repo
         # (would need to be stored in metadata)
         # For now, skip if we don't have repo info
-        repo_url = failure.get('metadata', {}).get('repo_url', '')
-        if not repo_url or 'github.com' not in repo_url:
+        repo_url = failure.get("metadata", {}).get("repo_url", "")
+        if not repo_url or "github.com" not in repo_url:
             print(f"No GitHub repo URL for {downstream}, skipping")
             continue
 
         # Parse repo from URL
         # e.g., https://github.com/owner/repo -> owner/repo
-        parts = repo_url.rstrip('/').split('/')
+        parts = repo_url.rstrip("/").split("/")
         if len(parts) >= 2:
             owner_repo = f"{parts[-2]}/{parts[-1]}"
         else:
@@ -61,31 +61,31 @@ def create_github_issues(upstream, version, failures):
 
         # Create issue
         issue_data = {
-            'title': f"Test failure with {upstream}@{version}",
-            'body': f"""
+            "title": f"Test failure with {upstream}@{version}",
+            "body": f"""
 ## Test Failure Report
 
 Your package **{downstream}** failed tests with **{upstream}@{version}**.
 
 ### Details
-- Test ID: `{failure['test_id']}`
-- Status: {failure['status']}
-- Started: {failure['started_at']}
-- Duration: {failure['finished_at']}
+- Test ID: `{failure["test_id"]}`
+- Status: {failure["status"]}
+- Started: {failure["started_at"]}
+- Duration: {failure["finished_at"]}
 
 ### Output
 ```
-{failure['output'][:1000]}
+{failure["output"][:1000]}
 ```
 
 This issue was automatically created by [wary](https://github.com/thorwhalen/wary).
             """,
-            'labels': ['dependency-test-failure', 'wary'],
+            "labels": ["dependency-test-failure", "wary"],
         }
 
         url = f"https://api.github.com/repos/{owner_repo}/issues"
         response = requests.post(
-            url, json=issue_data, headers={'Authorization': f'token {token}'}
+            url, json=issue_data, headers={"Authorization": f"token {token}"}
         )
 
         if response.ok:
@@ -96,19 +96,19 @@ This issue was automatically created by [wary](https://github.com/thorwhalen/war
 
 def send_webhook(upstream, version, failures):
     """Send webhook notification."""
-    url = os.environ.get('WEBHOOK_URL')
+    url = os.environ.get("WEBHOOK_URL")
     if not url:
         print("WEBHOOK_URL not set")
         return
 
     data = {
-        'upstream': upstream,
-        'version': version,
-        'failures': [
+        "upstream": upstream,
+        "version": version,
+        "failures": [
             {
-                'downstream': f['downstream_package'],
-                'test_id': f['test_id'],
-                'output': f['output'][:500],  # Truncate
+                "downstream": f["downstream_package"],
+                "test_id": f["test_id"],
+                "output": f["output"][:500],  # Truncate
             }
             for f in failures
         ],
@@ -120,7 +120,7 @@ def send_webhook(upstream, version, failures):
 
 def send_slack(upstream, version, failures):
     """Send Slack notification."""
-    webhook_url = os.environ.get('SLACK_WEBHOOK')
+    webhook_url = os.environ.get("SLACK_WEBHOOK")
     if not webhook_url:
         print("SLACK_WEBHOOK not set")
         return
@@ -128,17 +128,17 @@ def send_slack(upstream, version, failures):
     # Format message
     blocks = [
         {
-            'type': 'header',
-            'text': {
-                'type': 'plain_text',
-                'text': f'⚠️ Test Failures: {upstream}@{version}',
+            "type": "header",
+            "text": {
+                "type": "plain_text",
+                "text": f"⚠️ Test Failures: {upstream}@{version}",
             },
         },
         {
-            'type': 'section',
-            'text': {
-                'type': 'mrkdwn',
-                'text': f'*{len(failures)}* dependent packages failed tests:',
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": f"*{len(failures)}* dependent packages failed tests:",
             },
         },
     ]
@@ -146,15 +146,15 @@ def send_slack(upstream, version, failures):
     for failure in failures[:5]:  # Limit to 5
         blocks.append(
             {
-                'type': 'section',
-                'text': {
-                    'type': 'mrkdwn',
-                    'text': f"• *{failure['downstream_package']}*\n  Status: {failure['status']}\n  Test ID: `{failure['test_id']}`",
+                "type": "section",
+                "text": {
+                    "type": "mrkdwn",
+                    "text": f"• *{failure['downstream_package']}*\n  Status: {failure['status']}\n  Test ID: `{failure['test_id']}`",
                 },
             }
         )
 
-    message = {'blocks': blocks}
+    message = {"blocks": blocks}
 
     response = requests.post(webhook_url, json=message)
     if response.ok:
@@ -163,5 +163,5 @@ def send_slack(upstream, version, failures):
         print(f"✗ Failed to send Slack notification: {response.text}")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

@@ -40,7 +40,7 @@ class DependencyGraph(MutableMapping):
         try:
             # Files stores bytes, so decode
             data_bytes = self._store[f"{upstream_pkg}.json"]
-            data = json.loads(data_bytes.decode('utf-8'))
+            data = json.loads(data_bytes.decode("utf-8"))
             return data
         except KeyError:
             return []
@@ -49,7 +49,7 @@ class DependencyGraph(MutableMapping):
         """Set edges for an upstream package."""
         # Files stores bytes, so encode
         data_str = json.dumps(edges, default=str)
-        self._store[f"{upstream_pkg}.json"] = data_str.encode('utf-8')
+        self._store[f"{upstream_pkg}.json"] = data_str.encode("utf-8")
 
     def __delitem__(self, upstream_pkg: str):
         del self._store[f"{upstream_pkg}.json"]
@@ -129,7 +129,10 @@ def build_graph_from_librariesio(
             constraint = dep.get("requirements", "")
 
             graph.register_dependent(
-                upstream=pkg, downstream=downstream_name, constraint=constraint, source="librariesio"
+                upstream=pkg,
+                downstream=downstream_name,
+                constraint=constraint,
+                source="librariesio",
             )
 
             # Recurse
@@ -168,7 +171,10 @@ def build_graph_from_pipdeptree(packages: list[str] = None) -> DependencyGraph:
             constraint = dep.get("required_version", "")
 
             graph.register_dependent(
-                upstream=upstream, downstream=downstream, constraint=constraint, source="local"
+                upstream=upstream,
+                downstream=downstream,
+                constraint=constraint,
+                source="local",
             )
 
     return graph

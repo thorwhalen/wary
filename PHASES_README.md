@@ -54,19 +54,15 @@ from wary import DependencyGraph, VersionWatcher, TestOrchestrator
 
 # Register dependencies
 graph = DependencyGraph()
-graph.register_dependent(
-    upstream='dol',
-    downstream='my-package',
-    test_command='pytest'
-)
+graph.register_dependent(upstream="dol", downstream="my-package", test_command="pytest")
 
 # Check for updates
 watcher = VersionWatcher()
-latest = watcher.get_latest_version('dol')
+latest = watcher.get_latest_version("dol")
 
 # Test dependents
 orchestrator = TestOrchestrator()
-results = orchestrator.test_all_dependents('dol', latest, graph)
+results = orchestrator.test_all_dependents("dol", latest, graph)
 ```
 
 ### Storage
@@ -264,19 +260,15 @@ API_KEY = "your-secret-key"
 # Register dependent
 response = requests.post(
     f"{API_URL}/dependents",
-    json={
-        "upstream": "dol",
-        "downstream": "my-package",
-        "test_command": "pytest"
-    },
-    headers={"Authorization": f"Bearer {API_KEY}"}
+    json={"upstream": "dol", "downstream": "my-package", "test_command": "pytest"},
+    headers={"Authorization": f"Bearer {API_KEY}"},
 )
 
 # Trigger tests
 response = requests.post(
     f"{API_URL}/test",
     json={"upstream": "dol", "version": "0.2.51"},
-    headers={"Authorization": f"Bearer {API_KEY}"}
+    headers={"Authorization": f"Bearer {API_KEY}"},
 )
 
 # Query results
@@ -424,9 +416,7 @@ pg_ledger = PostgresResultsLedger("postgresql://...")
 # Migrate edges
 for edge in file_graph.get_all_edges():
     pg_graph.register_dependent(
-        upstream=edge['upstream'],
-        downstream=edge['downstream'],
-        **edge['metadata']
+        upstream=edge["upstream"], downstream=edge["downstream"], **edge["metadata"]
     )
 
 # Migrate results

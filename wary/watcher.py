@@ -43,7 +43,7 @@ class VersionWatcher:
         """Get last-seen version from storage."""
         try:
             data_bytes = self._store[f"{package}.json"]
-            data = json.loads(data_bytes.decode('utf-8'))
+            data = json.loads(data_bytes.decode("utf-8"))
             return data["version"]
         except KeyError:
             return None
@@ -51,7 +51,7 @@ class VersionWatcher:
     def update_stored_version(self, package: str, version: str):
         """Store version."""
         data = {"version": version, "checked_at": datetime.now().isoformat()}
-        self._store[f"{package}.json"] = json.dumps(data).encode('utf-8')
+        self._store[f"{package}.json"] = json.dumps(data).encode("utf-8")
 
     def check_for_updates(
         self,

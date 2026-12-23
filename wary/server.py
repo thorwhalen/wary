@@ -29,12 +29,12 @@ def create_combined_app(config=None):
 
     # Combine them with DispatcherMiddleware
     # UI is the main app, API is mounted at /api
-    application = DispatcherMiddleware(ui_app, {'/api': api_app})
+    application = DispatcherMiddleware(ui_app, {"/api": api_app})
 
     return application
 
 
-def run_server(host='0.0.0.0', port=8000, use_reloader=True, use_debugger=True):
+def run_server(host="0.0.0.0", port=8000, use_reloader=True, use_debugger=True):
     """Run the combined server.
 
     Args:
@@ -79,7 +79,7 @@ def run_server(host='0.0.0.0', port=8000, use_reloader=True, use_debugger=True):
     )
 
 
-def run_production_server(host='0.0.0.0', port=8000):
+def run_production_server(host="0.0.0.0", port=8000):
     """Run the server in production mode.
 
     This uses gunicorn if available, otherwise falls back to werkzeug.
@@ -108,12 +108,12 @@ def run_production_server(host='0.0.0.0', port=8000):
         app = create_combined_app()
 
         options = {
-            'bind': f'{host}:{port}',
-            'workers': os.cpu_count() * 2 + 1,
-            'worker_class': 'sync',
-            'accesslog': '-',
-            'errorlog': '-',
-            'loglevel': 'info',
+            "bind": f"{host}:{port}",
+            "workers": os.cpu_count() * 2 + 1,
+            "worker_class": "sync",
+            "accesslog": "-",
+            "errorlog": "-",
+            "loglevel": "info",
         }
 
         print(f"Starting Wary production server on {host}:{port}")
@@ -127,9 +127,9 @@ def run_production_server(host='0.0.0.0', port=8000):
         run_server(host=host, port=port, use_reloader=False, use_debugger=False)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     # Check if we're in production mode
-    is_production = os.environ.get('WARY_ENV') == 'production'
+    is_production = os.environ.get("WARY_ENV") == "production"
 
     if is_production:
         run_production_server()

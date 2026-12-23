@@ -16,8 +16,10 @@ pip install qh
 ```python
 from qh import mk_app
 
+
 def add(x: int, y: int) -> int:
     return x + y
+
 
 app = mk_app([add])
 ```
@@ -51,15 +53,14 @@ Handle long-running operations without blocking:
 ```python
 import time
 
+
 def expensive_computation(n: int) -> int:
     time.sleep(5)  # Simulate heavy processing
     return n * 2
 
+
 # Enable async support
-app = mk_app(
-    [expensive_computation],
-    async_funcs=['expensive_computation']
-)
+app = mk_app([expensive_computation], async_funcs=["expensive_computation"])
 ```
 
 Now clients can choose sync or async execution:
@@ -89,16 +90,18 @@ from qh import mk_app, TaskConfig, ProcessPoolTaskExecutor
 
 app = mk_app(
     [cpu_bound_func, io_bound_func],
-    async_funcs=['cpu_bound_func', 'io_bound_func'],
+    async_funcs=["cpu_bound_func", "io_bound_func"],
     async_config={
-        'cpu_bound_func': TaskConfig(
-            executor=ProcessPoolTaskExecutor(max_workers=4),  # Use processes for CPU-bound
+        "cpu_bound_func": TaskConfig(
+            executor=ProcessPoolTaskExecutor(
+                max_workers=4
+            ),  # Use processes for CPU-bound
             ttl=3600,  # Keep results for 1 hour
         ),
-        'io_bound_func': TaskConfig(
-            async_mode='always',  # Always async, no query param needed
+        "io_bound_func": TaskConfig(
+            async_mode="always",  # Always async, no query param needed
         ),
-    }
+    },
 )
 ```
 
@@ -115,16 +118,16 @@ Task management endpoints are automatically created:
 def get_user(user_id: str):
     return {"id": user_id, "name": "Alice"}
 
+
 def list_users():
     return [{"id": "1", "name": "Alice"}]
+
 
 def create_user(name: str, email: str):
     return {"id": "123", "name": name, "email": email}
 
-app = mk_app(
-    [get_user, list_users, create_user],
-    use_conventions=True
-)
+
+app = mk_app([get_user, list_users, create_user], use_conventions=True)
 ```
 
 This automatically creates RESTful routes:
@@ -137,27 +140,33 @@ This automatically creates RESTful routes:
 ```python
 from qh import mk_app, RouteConfig
 
+
 def add(x: int, y: int) -> int:
     return x + y
 
-app = mk_app({
-    add: RouteConfig(
-        path="/calculate/sum",
-        methods=["GET", "POST"],
-        tags=["math"],
-        summary="Add two numbers"
-    )
-})
+
+app = mk_app(
+    {
+        add: RouteConfig(
+            path="/calculate/sum",
+            methods=["GET", "POST"],
+            tags=["math"],
+            summary="Add two numbers",
+        )
+    }
+)
 ```
 
 Or use dictionaries:
 ```python
-app = mk_app({
-    add: {
-        "path": "/calculate/sum",
-        "methods": ["GET", "POST"],
+app = mk_app(
+    {
+        add: {
+            "path": "/calculate/sum",
+            "methods": ["GET", "POST"],
+        }
     }
-})
+)
 ```
 
 ### 🔄 Parameter Transformation
@@ -166,23 +175,26 @@ app = mk_app({
 import numpy as np
 from qh import mk_app, RouteConfig, TransformSpec, HttpLocation
 
+
 def add_arrays(a, b):
     return (a + b).tolist()
 
-app = mk_app({
-    add_arrays: RouteConfig(
-        param_overrides={
-            "a": TransformSpec(
-                http_location=HttpLocation.JSON_BODY,
-                ingress=np.array  # Convert JSON array to numpy
-            ),
-            "b": TransformSpec(
-                http_location=HttpLocation.JSON_BODY,
-                ingress=np.array
-            )
-        }
-    )
-})
+
+app = mk_app(
+    {
+        add_arrays: RouteConfig(
+            param_overrides={
+                "a": TransformSpec(
+                    http_location=HttpLocation.JSON_BODY,
+                    ingress=np.array,  # Convert JSON array to numpy
+                ),
+                "b": TransformSpec(
+                    http_location=HttpLocation.JSON_BODY, ingress=np.array
+                ),
+            }
+        )
+    }
+)
 ```
 
 Now you can send:
@@ -197,8 +209,10 @@ POST /add_arrays
 ```python
 from qh import mk_app, export_openapi, mk_client_from_app
 
+
 def greet(name: str) -> str:
     return f"Hello, {name}!"
+
 
 app = mk_app([greet])
 
@@ -211,6 +225,7 @@ result = client.greet(name="World")  # "Hello, World!"
 
 # Generate TypeScript client
 from qh import export_ts_client
+
 export_ts_client(app, "client.ts")
 ```
 
@@ -220,20 +235,21 @@ export_ts_client(app, "client.ts")
 from qh import register_type
 from datetime import datetime
 
+
 def custom_serializer(dt: datetime) -> str:
     return dt.isoformat()
+
 
 def custom_deserializer(s: str) -> datetime:
     return datetime.fromisoformat(s)
 
-register_type(
-    datetime,
-    serialize=custom_serializer,
-    deserialize=custom_deserializer
-)
+
+register_type(datetime, serialize=custom_serializer, deserialize=custom_deserializer)
+
 
 def get_event_time(event_id: str) -> datetime:
     return datetime.now()
+
 
 app = mk_app([get_event_time])
 ```
@@ -250,7 +266,7 @@ app = mk_app(
         default_methods=["POST"],
         title="Math API",
         version="1.0.0",
-    )
+    ),
 )
 ```
 
@@ -267,6 +283,7 @@ with test_app(app) as client:
 # Serve for external testing
 with serve_app(app, port=8001) as url:
     import requests
+
     response = requests.post(f"{url}/add", json={"x": 3, "y": 5})
 
 # Quick smoke test
@@ -303,21 +320,22 @@ from qh import mk_app
 # In-memory database
 users = {}
 
+
 def create_user(name: str, email: str) -> dict:
     user_id = str(len(users) + 1)
     users[user_id] = {"id": user_id, "name": name, "email": email}
     return users[user_id]
 
+
 def get_user(user_id: str) -> dict:
     return users.get(user_id, {})
+
 
 def list_users() -> list:
     return list(users.values())
 
-app = mk_app(
-    [create_user, get_user, list_users],
-    use_conventions=True
-)
+
+app = mk_app([create_user, get_user, list_users], use_conventions=True)
 ```
 
 ### File Processing with Async
@@ -325,17 +343,19 @@ app = mk_app(
 from qh import mk_app, TaskConfig
 import time
 
+
 def process_large_file(file_path: str) -> dict:
     time.sleep(10)  # Simulate heavy processing
     return {"status": "processed", "path": file_path}
 
+
 app = mk_app(
     [process_large_file],
-    async_funcs=['process_large_file'],
+    async_funcs=["process_large_file"],
     async_config=TaskConfig(
-        async_mode='always',  # Always async
+        async_mode="always",  # Always async
         ttl=3600,  # Keep results for 1 hour
-    )
+    ),
 )
 
 # Client usage:
@@ -349,14 +369,16 @@ def quick_lookup(key: str) -> str:
     """Fast operation - always synchronous"""
     return cache.get(key)
 
+
 def expensive_aggregation(days: int) -> dict:
     """Slow operation - supports async"""
     time.sleep(days * 2)
     return {"result": "..."}
 
+
 app = mk_app(
     [quick_lookup, expensive_aggregation],
-    async_funcs=['expensive_aggregation']  # Only expensive_aggregation supports async
+    async_funcs=["expensive_aggregation"],  # Only expensive_aggregation supports async
 )
 
 # quick_lookup is always synchronous
@@ -369,19 +391,18 @@ import numpy as np
 import pandas as pd
 from qh import mk_app, RouteConfig, TransformSpec
 
-def analyze_data(data: pd.DataFrame) -> dict:
-    return {
-        "mean": data.mean().to_dict(),
-        "std": data.std().to_dict()
-    }
 
-app = mk_app({
-    analyze_data: RouteConfig(
-        param_overrides={
-            "data": TransformSpec(ingress=pd.DataFrame)
-        }
-    )
-})
+def analyze_data(data: pd.DataFrame) -> dict:
+    return {"mean": data.mean().to_dict(), "std": data.std().to_dict()}
+
+
+app = mk_app(
+    {
+        analyze_data: RouteConfig(
+            param_overrides={"data": TransformSpec(ingress=pd.DataFrame)}
+        )
+    }
+)
 
 # POST /analyze_data
 # {"data": {"col1": [1,2,3], "col2": [4,5,6]}}
@@ -435,10 +456,12 @@ pip install au
 from au import async_compute, RQBackend
 from qh import mk_app, TaskConfig
 
+
 # Configure au with Redis backend
-@async_compute(backend=RQBackend('redis://localhost:6379'))
+@async_compute(backend=RQBackend("redis://localhost:6379"))
 def heavy_computation(n: int) -> int:
     return n * 2
+
 
 # Use with qh
 app = mk_app([heavy_computation])
@@ -450,6 +473,7 @@ app = mk_app([heavy_computation])
 ```python
 from qh import TaskExecutor, TaskConfig
 from concurrent.futures import ThreadPoolExecutor
+
 
 class MyCustomExecutor(TaskExecutor):
     def __init__(self):
@@ -463,15 +487,17 @@ class MyCustomExecutor(TaskExecutor):
                 callback(task_id, result, None)
             except Exception as e:
                 callback(task_id, None, e)
+
         self.pool.submit(wrapper)
 
     def shutdown(self, wait=True):
         self.pool.shutdown(wait=wait)
 
+
 app = mk_app(
     [my_func],
-    async_funcs=['my_func'],
-    async_config=TaskConfig(executor=MyCustomExecutor())
+    async_funcs=["my_func"],
+    async_config=TaskConfig(executor=MyCustomExecutor()),
 )
 ```
 
@@ -493,6 +519,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 # Add custom routes
 @app.get("/health")
 async def health():
@@ -511,7 +538,7 @@ To enable async:
 app = mk_app([my_func])
 
 # New (with async support)
-app = mk_app([my_func], async_funcs=['my_func'])
+app = mk_app([my_func], async_funcs=["my_func"])
 ```
 
 ## Contributing
@@ -676,6 +703,7 @@ from typing import List, Dict
 # Step 1: Define API Functions
 # ============================================================================
 
+
 def add(x: int, y: int) -> int:
     """Add two numbers."""
     return x + y
@@ -697,14 +725,14 @@ def calculate_stats(numbers: List[int]) -> Dict[str, float]:
         Dictionary with count, sum, mean, min, and max
     """
     if not numbers:
-        return {'count': 0, 'sum': 0, 'mean': 0, 'min': 0, 'max': 0}
+        return {"count": 0, "sum": 0, "mean": 0, "min": 0, "max": 0}
 
     return {
-        'count': len(numbers),
-        'sum': sum(numbers),
-        'mean': sum(numbers) / len(numbers),
-        'min': min(numbers),
-        'max': max(numbers)
+        "count": len(numbers),
+        "sum": sum(numbers),
+        "mean": sum(numbers) / len(numbers),
+        "min": min(numbers),
+        "max": max(numbers),
     }
 
 
@@ -718,6 +746,7 @@ app = mk_app([add, multiply, calculate_stats])
 # ============================================================================
 # Step 3: Generate Python Clients
 # ============================================================================
+
 
 def demo_python_client():
     """Demonstrate Python client generation and usage."""
@@ -758,6 +787,7 @@ def demo_python_client():
 # Step 4: Generate TypeScript Clients
 # ============================================================================
 
+
 def demo_typescript_client():
     """Demonstrate TypeScript client generation."""
     print("\n" + "=" * 70)
@@ -770,15 +800,12 @@ def demo_typescript_client():
     # Generate TypeScript client with axios
     print("\n1. Generating TypeScript client with axios...")
     ts_code = export_ts_client(
-        spec,
-        class_name="MathClient",
-        use_axios=True,
-        base_url="http://localhost:8000"
+        spec, class_name="MathClient", use_axios=True, base_url="http://localhost:8000"
     )
 
     # Save to file
-    output_file = '/tmp/math-client.ts'
-    with open(output_file, 'w') as f:
+    output_file = "/tmp/math-client.ts"
+    with open(output_file, "w") as f:
         f.write(ts_code)
 
     print(f"   ✓ TypeScript client saved to: {output_file}")
@@ -786,13 +813,13 @@ def demo_typescript_client():
     print("   " + "-" * 66)
 
     # Show first 30 lines
-    lines = ts_code.split('\n')[:30]
+    lines = ts_code.split("\n")[:30]
     for line in lines:
         print(f"   {line}")
 
-    if len(ts_code.split('\n')) > 30:
+    if len(ts_code.split("\n")) > 30:
         print("   ...")
-        total_lines = len(ts_code.split('\n'))
+        total_lines = len(ts_code.split("\n"))
         print(f"   (Total: {total_lines} lines)")
 
     print("\n   Usage in TypeScript:")
@@ -815,11 +842,11 @@ def demo_typescript_client():
         spec,
         class_name="MathClient",
         use_axios=False,  # Use fetch instead
-        base_url="http://localhost:8000"
+        base_url="http://localhost:8000",
     )
 
-    output_file_fetch = '/tmp/math-client-fetch.ts'
-    with open(output_file_fetch, 'w') as f:
+    output_file_fetch = "/tmp/math-client-fetch.ts"
+    with open(output_file_fetch, "w") as f:
         f.write(ts_code_fetch)
 
     print(f"   ✓ TypeScript client (fetch) saved to: {output_file_fetch}")
@@ -828,6 +855,7 @@ def demo_typescript_client():
 # ============================================================================
 # Step 5: Generate JavaScript Clients
 # ============================================================================
+
 
 def demo_javascript_client():
     """Demonstrate JavaScript client generation."""
@@ -840,14 +868,11 @@ def demo_javascript_client():
     # Generate JavaScript client with axios
     print("\n1. Generating JavaScript client with axios...")
     js_code = export_js_client(
-        spec,
-        class_name="MathClient",
-        use_axios=True,
-        base_url="http://localhost:8000"
+        spec, class_name="MathClient", use_axios=True, base_url="http://localhost:8000"
     )
 
-    output_file = '/tmp/math-client.js'
-    with open(output_file, 'w') as f:
+    output_file = "/tmp/math-client.js"
+    with open(output_file, "w") as f:
         f.write(js_code)
 
     print(f"   ✓ JavaScript client saved to: {output_file}")
@@ -872,14 +897,11 @@ def demo_javascript_client():
     # Generate JavaScript client with fetch
     print("\n2. Generating JavaScript client with fetch...")
     js_code_fetch = export_js_client(
-        spec,
-        class_name="MathClient",
-        use_axios=False,
-        base_url="http://localhost:8000"
+        spec, class_name="MathClient", use_axios=False, base_url="http://localhost:8000"
     )
 
-    output_file_fetch = '/tmp/math-client-fetch.js'
-    with open(output_file_fetch, 'w') as f:
+    output_file_fetch = "/tmp/math-client-fetch.js"
+    with open(output_file_fetch, "w") as f:
         f.write(js_code_fetch)
 
     print(f"   ✓ JavaScript client (fetch) saved to: {output_file_fetch}")
@@ -889,6 +911,7 @@ def demo_javascript_client():
 # Step 6: Export OpenAPI Spec
 # ============================================================================
 
+
 def demo_openapi_export():
     """Demonstrate OpenAPI spec export."""
     print("\n" + "=" * 70)
@@ -896,14 +919,10 @@ def demo_openapi_export():
     print("=" * 70)
 
     # Export with all metadata
-    spec = export_openapi(
-        app,
-        include_python_metadata=True,
-        include_examples=True
-    )
+    spec = export_openapi(app, include_python_metadata=True, include_examples=True)
 
     # Save to file
-    output_file = '/tmp/openapi-spec.json'
+    output_file = "/tmp/openapi-spec.json"
     export_openapi(app, output_file=output_file, include_python_metadata=True)
 
     print(f"\n   ✓ OpenAPI spec saved to: {output_file}")
@@ -918,20 +937,21 @@ def demo_openapi_export():
     print("     • Full type information")
 
     # Show sample of x-python-signature
-    add_operation = spec['paths']['/add']['post']
-    if 'x-python-signature' in add_operation:
+    add_operation = spec["paths"]["/add"]["post"]
+    if "x-python-signature" in add_operation:
         print("\n   Example x-python-signature for 'add' function:")
         print("   " + "-" * 66)
         import json
-        sig = add_operation['x-python-signature']
-        print("   " + json.dumps(sig, indent=4).replace('\n', '\n   '))
+
+        sig = add_operation["x-python-signature"]
+        print("   " + json.dumps(sig, indent=4).replace("\n", "\n   "))
 
 
 # ============================================================================
 # Main Demo
 # ============================================================================
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     print("\n")
     print("╔" + "=" * 68 + "╗")
     print("║" + " " * 15 + "qh Client Generation Demo" + " " * 28 + "║")
@@ -998,8 +1018,10 @@ import uuid
 # Domain Models
 # ============================================================================
 
+
 class PostStatus(Enum):
     """Post publication status."""
+
     DRAFT = "draft"
     PUBLISHED = "published"
     ARCHIVED = "archived"
@@ -1009,6 +1031,7 @@ class PostStatus(Enum):
 @register_json_type
 class User:
     """Blog user."""
+
     user_id: str
     username: str
     email: str
@@ -1017,11 +1040,11 @@ class User:
 
     def to_dict(self):
         return {
-            'user_id': self.user_id,
-            'username': self.username,
-            'email': self.email,
-            'full_name': self.full_name,
-            'created_at': self.created_at
+            "user_id": self.user_id,
+            "username": self.username,
+            "email": self.email,
+            "full_name": self.full_name,
+            "created_at": self.created_at,
         }
 
     @classmethod
@@ -1033,6 +1056,7 @@ class User:
 @register_json_type
 class Post:
     """Blog post."""
+
     post_id: str
     author_id: str
     title: str
@@ -1044,14 +1068,14 @@ class Post:
 
     def to_dict(self):
         return {
-            'post_id': self.post_id,
-            'author_id': self.author_id,
-            'title': self.title,
-            'content': self.content,
-            'status': self.status,
-            'created_at': self.created_at,
-            'updated_at': self.updated_at,
-            'tags': self.tags
+            "post_id": self.post_id,
+            "author_id": self.author_id,
+            "title": self.title,
+            "content": self.content,
+            "status": self.status,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+            "tags": self.tags,
         }
 
     @classmethod
@@ -1063,6 +1087,7 @@ class Post:
 @register_json_type
 class Comment:
     """Comment on a blog post."""
+
     comment_id: str
     post_id: str
     author_id: str
@@ -1071,11 +1096,11 @@ class Comment:
 
     def to_dict(self):
         return {
-            'comment_id': self.comment_id,
-            'post_id': self.post_id,
-            'author_id': self.author_id,
-            'content': self.content,
-            'created_at': self.created_at
+            "comment_id": self.comment_id,
+            "post_id": self.post_id,
+            "author_id": self.author_id,
+            "content": self.content,
+            "created_at": self.created_at,
         }
 
     @classmethod
@@ -1086,6 +1111,7 @@ class Comment:
 # ============================================================================
 # In-Memory Database
 # ============================================================================
+
 
 class BlogDatabase:
     """Simple in-memory database for the blog."""
@@ -1110,6 +1136,7 @@ db = BlogDatabase()
 # User API Functions
 # ============================================================================
 
+
 def create_user(username: str, email: str, full_name: str) -> Dict:
     """
     Create a new user.
@@ -1130,10 +1157,7 @@ def create_user(username: str, email: str, full_name: str) -> Dict:
         raise ValueError(f"Email '{email}' already exists")
 
     user = User(
-        user_id=str(uuid.uuid4()),
-        username=username,
-        email=email,
-        full_name=full_name
+        user_id=str(uuid.uuid4()), username=username, email=email, full_name=full_name
     )
 
     db.users[user.user_id] = user
@@ -1170,11 +1194,12 @@ def list_users(limit: int = 10, offset: int = 0) -> List[Dict]:
         List of user dicts
     """
     users = list(db.users.values())
-    return [u.to_dict() for u in users[offset:offset + limit]]
+    return [u.to_dict() for u in users[offset : offset + limit]]
 
 
-def update_user(user_id: str, email: Optional[str] = None,
-                full_name: Optional[str] = None) -> Dict:
+def update_user(
+    user_id: str, email: Optional[str] = None, full_name: Optional[str] = None
+) -> Dict:
     """
     Update user information.
 
@@ -1213,15 +1238,17 @@ def delete_user(user_id: str) -> Dict[str, str]:
         raise ValueError(f"User {user_id} not found")
 
     del db.users[user_id]
-    return {'message': f'User {user_id} deleted', 'user_id': user_id}
+    return {"message": f"User {user_id} deleted", "user_id": user_id}
 
 
 # ============================================================================
 # Post API Functions
 # ============================================================================
 
-def create_post(author_id: str, title: str, content: str,
-                tags: Optional[List[str]] = None) -> Dict:
+
+def create_post(
+    author_id: str, title: str, content: str, tags: Optional[List[str]] = None
+) -> Dict:
     """
     Create a new blog post.
 
@@ -1243,7 +1270,7 @@ def create_post(author_id: str, title: str, content: str,
         author_id=author_id,
         title=title,
         content=content,
-        tags=tags or []
+        tags=tags or [],
     )
 
     db.posts[post.post_id] = post
@@ -1257,8 +1284,12 @@ def get_post(post_id: str) -> Dict:
     return db.posts[post_id]
 
 
-def list_posts(author_id: Optional[str] = None, status: Optional[str] = None,
-               limit: int = 10, offset: int = 0) -> List[Dict]:
+def list_posts(
+    author_id: Optional[str] = None,
+    status: Optional[str] = None,
+    limit: int = 10,
+    offset: int = 0,
+) -> List[Dict]:
     """
     List posts with filtering and pagination.
 
@@ -1282,12 +1313,16 @@ def list_posts(author_id: Optional[str] = None, status: Optional[str] = None,
     # Sort by created_at descending (newest first)
     posts.sort(key=lambda p: p.created_at, reverse=True)
 
-    return [p.to_dict() for p in posts[offset:offset + limit]]
+    return [p.to_dict() for p in posts[offset : offset + limit]]
 
 
-def update_post(post_id: str, title: Optional[str] = None,
-                content: Optional[str] = None, status: Optional[str] = None,
-                tags: Optional[List[str]] = None) -> Dict:
+def update_post(
+    post_id: str,
+    title: Optional[str] = None,
+    content: Optional[str] = None,
+    status: Optional[str] = None,
+    tags: Optional[List[str]] = None,
+) -> Dict:
     """
     Update a blog post.
 
@@ -1334,15 +1369,16 @@ def delete_post(post_id: str) -> Dict[str, str]:
 
     del db.posts[post_id]
     return {
-        'message': f'Post {post_id} deleted',
-        'post_id': post_id,
-        'comments_deleted': len(comment_ids)
+        "message": f"Post {post_id} deleted",
+        "post_id": post_id,
+        "comments_deleted": len(comment_ids),
     }
 
 
 # ============================================================================
 # Comment API Functions
 # ============================================================================
+
 
 def create_comment(post_id: str, author_id: str, content: str) -> Dict:
     """Create a comment on a post."""
@@ -1355,7 +1391,7 @@ def create_comment(post_id: str, author_id: str, content: str) -> Dict:
         comment_id=str(uuid.uuid4()),
         post_id=post_id,
         author_id=author_id,
-        content=content
+        content=content,
     )
 
     db.comments[comment.comment_id] = comment
@@ -1378,21 +1414,24 @@ def delete_comment(comment_id: str) -> Dict[str, str]:
         raise ValueError(f"Comment {comment_id} not found")
 
     del db.comments[comment_id]
-    return {'message': f'Comment {comment_id} deleted', 'comment_id': comment_id}
+    return {"message": f"Comment {comment_id} deleted", "comment_id": comment_id}
 
 
 # ============================================================================
 # Statistics Functions
 # ============================================================================
 
+
 def get_blog_stats() -> Dict[str, int]:
     """Get overall blog statistics."""
     return {
-        'total_users': len(db.users),
-        'total_posts': len(db.posts),
-        'total_comments': len(db.comments),
-        'published_posts': len([p for p in db.posts.values() if p.status == 'published']),
-        'draft_posts': len([p for p in db.posts.values() if p.status == 'draft'])
+        "total_users": len(db.users),
+        "total_posts": len(db.posts),
+        "total_comments": len(db.comments),
+        "published_posts": len(
+            [p for p in db.posts.values() if p.status == "published"]
+        ),
+        "draft_posts": len([p for p in db.posts.values() if p.status == "draft"]),
     }
 
 
@@ -1406,11 +1445,11 @@ def get_user_stats(user_id: str) -> Dict[str, any]:
     comments = [c for c in db.comments.values() if c.author_id == user_id]
 
     return {
-        'user_id': user_id,
-        'username': user.username,
-        'total_posts': len(posts),
-        'published_posts': len([p for p in posts if p.status == 'published']),
-        'total_comments': len(comments)
+        "user_id": user_id,
+        "username": user.username,
+        "total_posts": len(posts),
+        "published_posts": len([p for p in posts if p.status == "published"]),
+        "total_comments": len(comments),
     }
 
 
@@ -1434,6 +1473,7 @@ app = mk_app(all_functions, use_conventions=True, title="Blog API", version="1.0
 # Testing with pytest
 # ============================================================================
 
+
 def test_user_crud():
     """Test complete user CRUD operations."""
     db.reset()
@@ -1441,18 +1481,16 @@ def test_user_crud():
 
     # Create user
     user = client.create_user(
-        username="johndoe",
-        email="john@example.com",
-        full_name="John Doe"
+        username="johndoe", email="john@example.com", full_name="John Doe"
     )
-    assert user['username'] == "johndoe"
-    assert 'user_id' in user
+    assert user["username"] == "johndoe"
+    assert "user_id" in user
 
-    user_id = user['user_id']
+    user_id = user["user_id"]
 
     # Get user
     fetched = client.get_user(user_id=user_id)
-    assert fetched['username'] == "johndoe"
+    assert fetched["username"] == "johndoe"
 
     # List users
     users = client.list_users(limit=10, offset=0)
@@ -1460,11 +1498,11 @@ def test_user_crud():
 
     # Update user
     updated = client.update_user(user_id=user_id, full_name="John Updated Doe")
-    assert updated['full_name'] == "John Updated Doe"
+    assert updated["full_name"] == "John Updated Doe"
 
     # Delete user
     result = client.delete_user(user_id=user_id)
-    assert result['user_id'] == user_id
+    assert result["user_id"] == user_id
 
     print("✓ User CRUD tests passed")
 
@@ -1476,27 +1514,25 @@ def test_post_crud():
 
     # Create user first
     user = client.create_user(
-        username="author1",
-        email="author@example.com",
-        full_name="Test Author"
+        username="author1", email="author@example.com", full_name="Test Author"
     )
-    user_id = user['user_id']
+    user_id = user["user_id"]
 
     # Create post
     post = client.create_post(
         author_id=user_id,
         title="My First Post",
         content="This is the content",
-        tags=["tech", "python"]
+        tags=["tech", "python"],
     )
-    assert post['title'] == "My First Post"
-    assert post['tags'] == ["tech", "python"]
+    assert post["title"] == "My First Post"
+    assert post["tags"] == ["tech", "python"]
 
-    post_id = post['post_id']
+    post_id = post["post_id"]
 
     # Get post
     fetched = client.get_post(post_id=post_id)
-    assert fetched['title'] == "My First Post"
+    assert fetched["title"] == "My First Post"
 
     # List posts
     posts = client.list_posts(author_id=user_id, limit=10, offset=0)
@@ -1504,16 +1540,14 @@ def test_post_crud():
 
     # Update post
     updated = client.update_post(
-        post_id=post_id,
-        status="published",
-        title="My Updated Post"
+        post_id=post_id, status="published", title="My Updated Post"
     )
-    assert updated['status'] == "published"
-    assert updated['title'] == "My Updated Post"
+    assert updated["status"] == "published"
+    assert updated["title"] == "My Updated Post"
 
     # Delete post
     result = client.delete_post(post_id=post_id)
-    assert result['post_id'] == post_id
+    assert result["post_id"] == post_id
 
     print("✓ Post CRUD tests passed")
 
@@ -1525,34 +1559,28 @@ def test_comments():
 
     # Setup: create user and post
     user = client.create_user(
-        username="commenter",
-        email="commenter@example.com",
-        full_name="Comment User"
+        username="commenter", email="commenter@example.com", full_name="Comment User"
     )
-    user_id = user['user_id']
+    user_id = user["user_id"]
 
     post = client.create_post(
-        author_id=user_id,
-        title="Test Post",
-        content="Test content"
+        author_id=user_id, title="Test Post", content="Test content"
     )
-    post_id = post['post_id']
+    post_id = post["post_id"]
 
     # Create comment
     comment = client.create_comment(
-        post_id=post_id,
-        author_id=user_id,
-        content="Great post!"
+        post_id=post_id, author_id=user_id, content="Great post!"
     )
-    assert comment['content'] == "Great post!"
+    assert comment["content"] == "Great post!"
 
     # List comments
     comments = client.list_comments_for_post(post_id=post_id)
     assert len(comments) == 1
 
     # Delete comment
-    result = client.delete_comment(comment_id=comment['comment_id'])
-    assert 'comment_id' in result
+    result = client.delete_comment(comment_id=comment["comment_id"])
+    assert "comment_id" in result
 
     print("✓ Comment tests passed")
 
@@ -1564,32 +1592,22 @@ def test_statistics():
 
     # Create test data
     user = client.create_user(
-        username="statuser",
-        email="stats@example.com",
-        full_name="Stats User"
+        username="statuser", email="stats@example.com", full_name="Stats User"
     )
-    user_id = user['user_id']
+    user_id = user["user_id"]
 
-    client.create_post(
-        author_id=user_id,
-        title="Post 1",
-        content="Content 1"
-    )
+    client.create_post(author_id=user_id, title="Post 1", content="Content 1")
 
-    client.create_post(
-        author_id=user_id,
-        title="Post 2",
-        content="Content 2"
-    )
+    client.create_post(author_id=user_id, title="Post 2", content="Content 2")
 
     # Get blog stats
     blog_stats = client.get_blog_stats()
-    assert blog_stats['total_users'] == 1
-    assert blog_stats['total_posts'] == 2
+    assert blog_stats["total_users"] == 1
+    assert blog_stats["total_posts"] == 2
 
     # Get user stats
     user_stats = client.get_user_stats(user_id=user_id)
-    assert user_stats['total_posts'] == 2
+    assert user_stats["total_posts"] == 2
 
     print("✓ Statistics tests passed")
 
@@ -1605,25 +1623,23 @@ def test_error_handling():
         assert False, "Should have raised error"
     except Exception as e:
         # Check response text if available
-        error_text = e.response.text if hasattr(e, 'response') else str(e)
+        error_text = e.response.text if hasattr(e, "response") else str(e)
         assert "not found" in error_text.lower()
 
     # Test creating duplicate username
     client.create_user(
-        username="duplicate",
-        email="dup1@example.com",
-        full_name="Dup User"
+        username="duplicate", email="dup1@example.com", full_name="Dup User"
     )
 
     try:
         client.create_user(
             username="duplicate",  # Same username
             email="dup2@example.com",
-            full_name="Dup User 2"
+            full_name="Dup User 2",
         )
         assert False, "Should have raised error for duplicate username"
     except Exception as e:
-        error_text = e.response.text if hasattr(e, 'response') else str(e)
+        error_text = e.response.text if hasattr(e, "response") else str(e)
         assert "already exists" in error_text.lower()
 
     print("✓ Error handling tests passed")
@@ -1660,7 +1676,7 @@ def run_all_tests():
 # Main
 # ============================================================================
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     from qh import print_routes
 
     print("\n" + "=" * 70)
@@ -1702,58 +1718,45 @@ from qh import mk_app, print_routes
 
 # Example: User management API with conventions
 
+
 def get_user(user_id: str) -> dict:
     """Get a specific user by ID."""
-    return {
-        'user_id': user_id,
-        'name': 'John Doe',
-        'email': 'john@example.com'
-    }
+    return {"user_id": user_id, "name": "John Doe", "email": "john@example.com"}
 
 
 def list_users(limit: int = 10, offset: int = 0) -> list:
     """List all users with pagination."""
     return [
-        {'user_id': str(i), 'name': f'User {i}'}
-        for i in range(offset, offset + limit)
+        {"user_id": str(i), "name": f"User {i}"} for i in range(offset, offset + limit)
     ]
 
 
 def create_user(name: str, email: str) -> dict:
     """Create a new user."""
-    return {
-        'user_id': '123',
-        'name': name,
-        'email': email,
-        'created': True
-    }
+    return {"user_id": "123", "name": name, "email": email, "created": True}
 
 
 def update_user(user_id: str, name: str = None, email: str = None) -> dict:
     """Update an existing user."""
     return {
-        'user_id': user_id,
-        'name': name or 'Updated Name',
-        'email': email or 'updated@example.com',
-        'updated': True
+        "user_id": user_id,
+        "name": name or "Updated Name",
+        "email": email or "updated@example.com",
+        "updated": True,
     }
 
 
 def delete_user(user_id: str) -> dict:
     """Delete a user."""
-    return {
-        'user_id': user_id,
-        'deleted': True
-    }
+    return {"user_id": user_id, "deleted": True}
 
 
 # Create the app with conventions enabled
 app = mk_app(
-    [get_user, list_users, create_user, update_user, delete_user],
-    use_conventions=True
+    [get_user, list_users, create_user, update_user, delete_user], use_conventions=True
 )
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     print("=" * 70)
     print("Convention-Based Routing Demo")
     print("=" * 70)
@@ -1778,11 +1781,11 @@ if __name__ == '__main__':
     print("# Create a user")
     print("curl -X POST http://localhost:8000/users \\")
     print("  -H 'Content-Type: application/json' \\")
-    print("  -d '{\"name\": \"Jane Doe\", \"email\": \"jane@example.com\"}'\n")
+    print('  -d \'{"name": "Jane Doe", "email": "jane@example.com"}\'\n')
     print("# Update a user")
     print("curl -X PUT http://localhost:8000/users/42 \\")
     print("  -H 'Content-Type: application/json' \\")
-    print("  -d '{\"name\": \"Jane Smith\"}'\n")
+    print('  -d \'{"name": "Jane Smith"}\'\n')
     print("# Delete a user")
     print("curl -X DELETE http://localhost:8000/users/42\n")
     print("=" * 70)
@@ -1790,6 +1793,7 @@ if __name__ == '__main__':
     print("Visit http://localhost:8000/docs for interactive API documentation\n")
 
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=8000)
 ```
 
@@ -1810,9 +1814,11 @@ from datetime import datetime
 
 # Example 1: Register a simple custom type with explicit serializers
 
+
 @dataclass
 class Point:
     """A 2D point."""
+
     x: float
     y: float
 
@@ -1820,8 +1826,8 @@ class Point:
 # Register Point type
 register_type(
     Point,
-    to_json=lambda p: {'x': p.x, 'y': p.y},
-    from_json=lambda d: Point(x=d['x'], y=d['y'])
+    to_json=lambda p: {"x": p.x, "y": p.y},
+    from_json=lambda d: Point(x=d["x"], y=d["y"]),
 )
 
 
@@ -1832,10 +1838,11 @@ def create_point(x: float, y: float) -> Point:
 
 def distance_from_origin(point: Point) -> float:
     """Calculate distance from origin."""
-    return (point.x ** 2 + point.y ** 2) ** 0.5
+    return (point.x**2 + point.y**2) ** 0.5
 
 
 # Example 2: Use decorator for automatic registration
+
 
 @register_json_type
 class User:
@@ -1850,41 +1857,29 @@ class User:
     def to_dict(self):
         """Convert to dictionary."""
         return {
-            'user_id': self.user_id,
-            'name': self.name,
-            'email': self.email,
-            'created_at': self.created_at.isoformat()
+            "user_id": self.user_id,
+            "name": self.name,
+            "email": self.email,
+            "created_at": self.created_at.isoformat(),
         }
 
     @classmethod
     def from_dict(cls, data):
         """Create from dictionary."""
-        user = cls(
-            user_id=data['user_id'],
-            name=data['name'],
-            email=data['email']
-        )
-        if 'created_at' in data:
-            user.created_at = datetime.fromisoformat(data['created_at'])
+        user = cls(user_id=data["user_id"], name=data["name"], email=data["email"])
+        if "created_at" in data:
+            user.created_at = datetime.fromisoformat(data["created_at"])
         return user
 
 
 def create_user(name: str, email: str) -> User:
     """Create a user."""
-    return User(
-        user_id='123',
-        name=name,
-        email=email
-    )
+    return User(user_id="123", name=name, email=email)
 
 
 def process_user(user: User) -> dict:
     """Process a user object."""
-    return {
-        'processed': True,
-        'user_name': user.name,
-        'user_email': user.email
-    }
+    return {"processed": True, "user_name": user.name, "user_email": user.email}
 
 
 # Example 3: NumPy arrays (if available)
@@ -1898,10 +1893,10 @@ try:
     def array_stats(data: np.ndarray) -> dict:
         """Get statistics for an array."""
         return {
-            'mean': float(np.mean(data)),
-            'std': float(np.std(data)),
-            'min': float(np.min(data)),
-            'max': float(np.max(data))
+            "mean": float(np.mean(data)),
+            "std": float(np.std(data)),
+            "min": float(np.min(data)),
+            "max": float(np.max(data)),
         }
 
     numpy_funcs = [multiply_array, array_stats]
@@ -1911,14 +1906,17 @@ except ImportError:
 
 
 # Create the app
-app = mk_app([
-    create_point,
-    distance_from_origin,
-    create_user,
-    process_user,
-] + numpy_funcs)
+app = mk_app(
+    [
+        create_point,
+        distance_from_origin,
+        create_user,
+        process_user,
+    ]
+    + numpy_funcs
+)
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     print("=" * 70)
     print("Custom Type Handling Demo")
     print("=" * 70)
@@ -1938,27 +1936,28 @@ if __name__ == '__main__':
     print("\n# Create a point")
     print("curl -X POST http://localhost:8000/create_point \\")
     print("  -H 'Content-Type: application/json' \\")
-    print("  -d '{\"x\": 3.0, \"y\": 4.0}'\n")
+    print('  -d \'{"x": 3.0, "y": 4.0}\'\n')
     print("# Calculate distance (Point object in request)")
     print("curl -X POST http://localhost:8000/distance_from_origin \\")
     print("  -H 'Content-Type: application/json' \\")
-    print("  -d '{\"point\": {\"x\": 3.0, \"y\": 4.0}}'\n")
+    print('  -d \'{"point": {"x": 3.0, "y": 4.0}}\'\n')
     print("# Create a user")
     print("curl -X POST http://localhost:8000/create_user \\")
     print("  -H 'Content-Type: application/json' \\")
-    print("  -d '{\"name\": \"Alice\", \"email\": \"alice@example.com\"}'\n")
+    print('  -d \'{"name": "Alice", "email": "alice@example.com"}\'\n')
 
     if numpy_funcs:
         print("# Multiply array")
         print("curl -X POST http://localhost:8000/multiply_array \\")
         print("  -H 'Content-Type: application/json' \\")
-        print("  -d '{\"data\": [1, 2, 3, 4, 5], \"factor\": 3.0}'\n")
+        print('  -d \'{"data": [1, 2, 3, 4, 5], "factor": 3.0}\'\n')
 
     print("=" * 70)
     print("\nStarting server...")
     print("Visit http://localhost:8000/docs for interactive API documentation\n")
 
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=8000)
 ```
 
@@ -1983,6 +1982,7 @@ try:
         use_au_process_backend,
     )
     from au import ThreadBackend, FileSystemStore
+
     HAS_AU = True
 except ImportError:
     HAS_AU = False
@@ -1998,10 +1998,12 @@ def slow_io_task(seconds: int) -> dict:
 
 def cpu_intensive_task(n: int) -> int:
     """Simulate CPU-bound task."""
+
     def fib(x):
         if x <= 1:
             return x
         return fib(x - 1) + fib(x - 2)
+
     return fib(n)
 
 
@@ -2013,11 +2015,11 @@ if __name__ == "__main__" and HAS_AU:
     # Create app using au's thread backend
     app1 = mk_app(
         [slow_io_task],
-        async_funcs=['slow_io_task'],
+        async_funcs=["slow_io_task"],
         async_config=use_au_thread_backend(
-            storage_path='/tmp/qh_example_tasks',
+            storage_path="/tmp/qh_example_tasks",
             ttl_seconds=3600,
-        )
+        ),
     )
 
     print("\nApp created with au backend!")
@@ -2054,10 +2056,8 @@ if __name__ == "__main__" and HAS_AU:
     # Create app using au's process backend
     app2 = mk_app(
         [cpu_intensive_task],
-        async_funcs=['cpu_intensive_task'],
-        async_config=use_au_process_backend(
-            storage_path='/tmp/qh_cpu_tasks'
-        )
+        async_funcs=["cpu_intensive_task"],
+        async_config=use_au_process_backend(storage_path="/tmp/qh_cpu_tasks"),
     )
 
     print("\nApp created with ProcessBackend for CPU-intensive tasks!")
@@ -2066,10 +2066,7 @@ if __name__ == "__main__" and HAS_AU:
     with test_app(app2) as client:
         # Submit CPU-intensive task
         print("\n1. Submit CPU-intensive task:")
-        response = client.post(
-            "/cpu_intensive_task?async=true",
-            json={"n": 30}
-        )
+        response = client.post("/cpu_intensive_task?async=true", json={"n": 30})
         task_id = response.json()["task_id"]
         print(f"   Task ID: {task_id}")
 
@@ -2079,7 +2076,7 @@ if __name__ == "__main__" and HAS_AU:
             time.sleep(0.5)
             response = client.get(f"/tasks/{task_id}/status")
             status = response.json()["status"]
-            print(f"   Attempt {i+1}: {status}")
+            print(f"   Attempt {i + 1}: {status}")
             if status == "completed":
                 break
 
@@ -2098,8 +2095,8 @@ if __name__ == "__main__" and HAS_AU:
     # Mix sync and async functions
     app3 = mk_app(
         [quick_calc, slow_io_task],
-        async_funcs=['slow_io_task'],  # Only slow_io_task supports async
-        async_config=use_au_thread_backend()
+        async_funcs=["slow_io_task"],  # Only slow_io_task supports async
+        async_config=use_au_thread_backend(),
     )
 
     print("\nApp with mixed sync/async functions!")
@@ -2124,18 +2121,18 @@ if __name__ == "__main__" and HAS_AU:
 
     app_builtin = mk_app(
         [slow_io_task],
-        async_funcs=['slow_io_task'],
+        async_funcs=["slow_io_task"],
         async_config=TaskConfig(
             executor=ThreadPoolTaskExecutor(),
-            async_mode='query',
-        )
+            async_mode="query",
+        ),
     )
 
     # au backend
     app_au = mk_app(
         [slow_io_task],
-        async_funcs=['slow_io_task'],
-        async_config=use_au_thread_backend()
+        async_funcs=["slow_io_task"],
+        async_config=use_au_thread_backend(),
     )
 
     print("\nBoth apps have the same HTTP interface!")
@@ -2199,12 +2196,19 @@ if __name__ == "__main__":
 
     print("\nStarting server...")
     print("Try these commands in another terminal:\n")
-    print("curl -X POST http://localhost:8000/add -H 'Content-Type: application/json' -d '{\"x\": 3, \"y\": 5}'")
-    print("curl -X POST http://localhost:8000/greet -H 'Content-Type: application/json' -d '{\"name\": \"qh\"}'")
-    print("curl -X POST http://localhost:8000/multiply -H 'Content-Type: application/json' -d '{\"x\": 4, \"y\": 7}'")
+    print(
+        "curl -X POST http://localhost:8000/add -H 'Content-Type: application/json' -d '{\"x\": 3, \"y\": 5}'"
+    )
+    print(
+        "curl -X POST http://localhost:8000/greet -H 'Content-Type: application/json' -d '{\"name\": \"qh\"}'"
+    )
+    print(
+        "curl -X POST http://localhost:8000/multiply -H 'Content-Type: application/json' -d '{\"x\": 4, \"y\": 7}'"
+    )
     print("\nOr visit http://localhost:8000/docs for interactive API documentation\n")
 
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=8000)
 ```
 
@@ -2234,6 +2238,7 @@ from dataclasses import dataclass
 # ============================================================================
 # Example 1: Simple Types
 # ============================================================================
+
 
 def add(x: int, y: int) -> int:
     """Add two numbers."""
@@ -2285,7 +2290,10 @@ def test_simple_types():
 # Example 2: Complex Types
 # ============================================================================
 
-def analyze_data(numbers: List[int], weights: Optional[List[float]] = None) -> Dict[str, float]:
+
+def analyze_data(
+    numbers: List[int], weights: Optional[List[float]] = None
+) -> Dict[str, float]:
     """
     Analyze numbers with optional weights.
 
@@ -2297,24 +2305,24 @@ def analyze_data(numbers: List[int], weights: Optional[List[float]] = None) -> D
         Dictionary with statistics
     """
     if not numbers:
-        return {'count': 0, 'sum': 0, 'mean': 0}
+        return {"count": 0, "sum": 0, "mean": 0}
 
     total = sum(numbers)
     count = len(numbers)
     mean = total / count
 
     result = {
-        'count': count,
-        'sum': total,
-        'mean': mean,
-        'min': min(numbers),
-        'max': max(numbers)
+        "count": count,
+        "sum": total,
+        "mean": mean,
+        "min": min(numbers),
+        "max": max(numbers),
     }
 
     if weights:
         weighted_sum = sum(n * w for n, w in zip(numbers, weights))
         weight_sum = sum(weights)
-        result['weighted_mean'] = weighted_sum / weight_sum
+        result["weighted_mean"] = weighted_sum / weight_sum
 
     return result
 
@@ -2355,6 +2363,7 @@ def test_complex_types():
 # Example 3: Custom Types
 # ============================================================================
 
+
 @register_json_type
 class Point:
     """2D point with custom serialization."""
@@ -2364,14 +2373,14 @@ class Point:
         self.y = y
 
     def to_dict(self):
-        return {'x': self.x, 'y': self.y}
+        return {"x": self.x, "y": self.y}
 
     @classmethod
     def from_dict(cls, data):
-        return cls(data['x'], data['y'])
+        return cls(data["x"], data["y"])
 
     def distance_from_origin(self) -> float:
-        return (self.x ** 2 + self.y ** 2) ** 0.5
+        return (self.x**2 + self.y**2) ** 0.5
 
     def __eq__(self, other):
         if not isinstance(other, Point):
@@ -2414,8 +2423,8 @@ def test_custom_types():
 
     # Note: HTTP returns dict, not Point object (as expected)
     http_point = client.create_point(x=3.0, y=4.0)
-    http_distance = client.calculate_distance(point={'x': 3.0, 'y': 4.0})
-    http_mid = client.midpoint(p1={'x': 0.0, 'y': 0.0}, p2={'x': 10.0, 'y': 10.0})
+    http_distance = client.calculate_distance(point={"x": 3.0, "y": 4.0})
+    http_mid = client.midpoint(p1={"x": 0.0, "y": 0.0}, p2={"x": 10.0, "y": 10.0})
 
     # Convert for comparison
     direct_point_dict = direct_point.to_dict()
@@ -2441,15 +2450,17 @@ def test_custom_types():
 # Example 4: Dataclass with Auto-Registration
 # ============================================================================
 
+
 @dataclass
 @register_json_type
 class Rectangle:
     """Rectangle defined by width and height."""
+
     width: float
     height: float
 
     def to_dict(self):
-        return {'width': self.width, 'height': self.height}
+        return {"width": self.width, "height": self.height}
 
     @classmethod
     def from_dict(cls, data):
@@ -2493,8 +2504,8 @@ def test_dataclass_types():
     client = mk_client_from_app(app)
 
     http_rect = client.create_rectangle(width=5.0, height=3.0)
-    http_area = client.calculate_area(rect={'width': 5.0, 'height': 3.0})
-    http_scaled = client.scale_rectangle(rect={'width': 4.0, 'height': 2.0}, factor=2.5)
+    http_area = client.calculate_area(rect={"width": 5.0, "height": 3.0})
+    http_scaled = client.scale_rectangle(rect={"width": 4.0, "height": 2.0}, factor=2.5)
 
     # Convert for comparison
     direct_rect_dict = direct_rect.to_dict()
@@ -2520,10 +2531,11 @@ def test_dataclass_types():
 # Example 5: Complex Nested Structures
 # ============================================================================
 
+
 def process_order(
     items: List[Dict[str, any]],
     shipping_address: Dict[str, str],
-    discount_code: Optional[str] = None
+    discount_code: Optional[str] = None,
 ) -> Dict[str, any]:
     """
     Process an order with items and shipping info.
@@ -2536,7 +2548,7 @@ def process_order(
     Returns:
         Order summary
     """
-    subtotal = sum(item.get('price', 0) * item.get('quantity', 1) for item in items)
+    subtotal = sum(item.get("price", 0) * item.get("quantity", 1) for item in items)
 
     discount = 0
     if discount_code == "SAVE10":
@@ -2547,14 +2559,14 @@ def process_order(
     total = subtotal - discount
 
     return {
-        'items': items,
-        'item_count': len(items),
-        'subtotal': subtotal,
-        'discount': discount,
-        'discount_code': discount_code,
-        'total': total,
-        'shipping_address': shipping_address,
-        'status': 'pending'
+        "items": items,
+        "item_count": len(items),
+        "subtotal": subtotal,
+        "discount": discount,
+        "discount_code": discount_code,
+        "total": total,
+        "shipping_address": shipping_address,
+        "status": "pending",
     }
 
 
@@ -2565,16 +2577,16 @@ def test_nested_structures():
     print("=" * 70)
 
     items = [
-        {'name': 'Widget', 'price': 10.0, 'quantity': 2},
-        {'name': 'Gadget', 'price': 25.0, 'quantity': 1},
-        {'name': 'Doohickey', 'price': 5.0, 'quantity': 3}
+        {"name": "Widget", "price": 10.0, "quantity": 2},
+        {"name": "Gadget", "price": 25.0, "quantity": 1},
+        {"name": "Doohickey", "price": 5.0, "quantity": 3},
     ]
 
     address = {
-        'street': '123 Main St',
-        'city': 'Springfield',
-        'state': 'IL',
-        'zip': '62701'
+        "street": "123 Main St",
+        "city": "Springfield",
+        "state": "IL",
+        "zip": "62701",
     }
 
     # Direct call
@@ -2585,20 +2597,18 @@ def test_nested_structures():
     client = mk_client_from_app(app)
 
     http_order = client.process_order(
-        items=items,
-        shipping_address=address,
-        discount_code="SAVE10"
+        items=items, shipping_address=address, discount_code="SAVE10"
     )
 
     print(f"\nprocess_order(items={len(items)}, address=..., discount='SAVE10'):")
     print(f"\n  Direct result:")
     for key, value in direct_order.items():
-        if key not in ['items', 'shipping_address']:
+        if key not in ["items", "shipping_address"]:
             print(f"    {key}: {value}")
 
     print(f"\n  HTTP result:")
     for key, value in http_order.items():
-        if key not in ['items', 'shipping_address']:
+        if key not in ["items", "shipping_address"]:
             print(f"    {key}: {value}")
 
     print(f"\n  Full Match: {direct_order == http_order} ✓")
@@ -2607,6 +2617,7 @@ def test_nested_structures():
 # ============================================================================
 # Summary Statistics
 # ============================================================================
+
 
 def run_all_tests():
     """Run all round-trip tests and report results."""
@@ -2670,7 +2681,7 @@ def run_all_tests():
     print("\n" + "=" * 70 + "\n")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     run_all_tests()
 ```
 
@@ -2709,11 +2720,11 @@ def demo_basic_usage():
         print(f"Was already running: {info.was_already_running}")
 
         # Test the add endpoint
-        response = requests.post(f'{info.url}/add', json={'x': 3, 'y': 5})
+        response = requests.post(f"{info.url}/add", json={"x": 3, "y": 5})
         print(f"3 + 5 = {response.json()}")
 
         # Test the multiply endpoint
-        response = requests.post(f'{info.url}/multiply', json={'x': 4, 'y': 5})
+        response = requests.post(f"{info.url}/multiply", json={"x": 4, "y": 5})
         print(f"4 * 5 = {response.json()}")
 
     print("Service stopped (was launched by us)\n")
@@ -2724,11 +2735,11 @@ def demo_already_running():
     print("\n=== Testing Already-Running Service ===")
 
     # This tests against GitHub's API (already running)
-    with service_running(url='https://api.github.com') as info:
+    with service_running(url="https://api.github.com") as info:
         print(f"Service URL: {info.url}")
         print(f"Was already running: {info.was_already_running}")
 
-        response = requests.get(f'{info.url}/users/octocat')
+        response = requests.get(f"{info.url}/users/octocat")
         user_data = response.json()
         print(f"GitHub user: {user_data.get('name', 'N/A')}")
 
@@ -2744,11 +2755,11 @@ def demo_custom_launcher():
         import uvicorn
 
         app = mk_app([add])
-        uvicorn.run(app, host='127.0.0.1', port=8002, log_level='error')
+        uvicorn.run(app, host="127.0.0.1", port=8002, log_level="error")
 
     with service_running(launcher=my_launcher, port=8002) as info:
         print(f"Custom service running at: {info.url}")
-        response = requests.post(f'{info.url}/add', json={'x': 10, 'y': 20})
+        response = requests.post(f"{info.url}/add", json={"x": 10, "y": 20})
         print(f"10 + 20 = {response.json()}")
 
     print("Custom service stopped\n")
@@ -2772,7 +2783,7 @@ def demo_service_info():
     print("Service stopped\n")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     demo_basic_usage()
     demo_already_running()
     # demo_custom_launcher()  # Uncomment to test custom launcher
@@ -2857,26 +2868,29 @@ from qh.rules import TransformSpec, HttpLocation
 from qh.config import AppConfig, RouteConfig
 import uuid
 
+
 # Create ingress function that extracts or generates tracking ID
 def extract_tracking_id(request_value):
     # Value comes from X-Request-ID header
     return request_value or str(uuid.uuid4())
 
-# Global rule that matches any 'request_id' parameter
-tracking_id_rule = NameRule({
-    'request_id': TransformSpec(
-        http_location=HttpLocation.HEADER,
-        http_name='X-Request-ID',
-        ingress=extract_tracking_id
-    )
-})
 
-# Apply globally
-app_config = AppConfig(
-    rule_chain=RuleChain([tracking_id_rule])
+# Global rule that matches any 'request_id' parameter
+tracking_id_rule = NameRule(
+    {
+        "request_id": TransformSpec(
+            http_location=HttpLocation.HEADER,
+            http_name="X-Request-ID",
+            ingress=extract_tracking_id,
+        )
+    }
 )
 
+# Apply globally
+app_config = AppConfig(rule_chain=RuleChain([tracking_id_rule]))
+
 app = mk_app(funcs, config=app_config)
+
 
 # Now any function with a 'request_id' parameter gets it automatically
 def process_data(request_id: str, data: dict):
@@ -2892,24 +2906,27 @@ from fastapi import BackgroundTasks, Depends
 from qh import mk_app
 import asyncio
 
+
 async def log_request(request_id: str, task_name: str):
     """Log task in background"""
     await asyncio.sleep(1)
     print(f"Completed task {task_name} for request {request_id}")
 
+
 def process_with_background(
     data: dict,
-    request_id: str = Header('X-Request-ID'),
-    background_tasks: BackgroundTasks = Depends()
+    request_id: str = Header("X-Request-ID"),
+    background_tasks: BackgroundTasks = Depends(),
 ):
     """Process and log in background"""
     # Process
-    result = {'processed': data}
-    
+    result = {"processed": data}
+
     # Add background task
     background_tasks.add_task(log_request, request_id, "process_with_background")
-    
+
     return result
+
 
 app = mk_app([process_with_background])
 ```
@@ -2925,7 +2942,8 @@ from qh.rules import TransformSpec, HttpLocation, NameRule
 import uuid
 
 # Create context variable for tracking ID
-tracking_id_context: ContextVar[str] = ContextVar('tracking_id', default=None)
+tracking_id_context: ContextVar[str] = ContextVar("tracking_id", default=None)
+
 
 def set_tracking_id(header_value: str = None):
     """Set tracking ID in context"""
@@ -2933,25 +2951,31 @@ def set_tracking_id(header_value: str = None):
     tracking_id_context.set(tid)
     return tid
 
+
 # Rule that sets context
-tracking_rule = NameRule({
-    'request_id': TransformSpec(
-        http_location=HttpLocation.HEADER,
-        http_name='X-Request-ID',
-        ingress=set_tracking_id
-    )
-})
+tracking_rule = NameRule(
+    {
+        "request_id": TransformSpec(
+            http_location=HttpLocation.HEADER,
+            http_name="X-Request-ID",
+            ingress=set_tracking_id,
+        )
+    }
+)
+
 
 # Now any function can access tracking ID
 def get_tracking_id():
     return tracking_id_context.get()
+
 
 async def async_process(request_id: str, data: dict):
     """Async function that can access tracking ID"""
     tid = get_tracking_id()
     print(f"Request ID: {request_id}, Context ID: {tid}")
     # Both are the same ID
-    return {'result': data, 'request_id': tid}
+    return {"result": data, "request_id": tid}
+
 
 app = mk_app([async_process], config=AppConfig(rule_chain=RuleChain([tracking_rule])))
 ```
@@ -2966,25 +2990,28 @@ from qh import mk_app
 import uuid
 from starlette.middleware.base import BaseHTTPMiddleware
 
+
 class TrackingIDMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         # Extract or generate tracking ID
-        tracking_id = request.headers.get('X-Request-ID', str(uuid.uuid4()))
-        
+        tracking_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+
         # Add to request state for access in handlers
         request.state.tracking_id = tracking_id
-        
+
         # Call next handler
         response = await call_next(request)
-        
+
         # Add tracking ID to response headers
-        response.headers['X-Request-ID'] = tracking_id
-        
+        response.headers["X-Request-ID"] = tracking_id
+
         return response
+
 
 def func_with_tracking(data: dict):
     # In a real scenario, would access from request context
-    return {'processed': data}
+    return {"processed": data}
+
 
 # Create app and add middleware
 app = mk_app([func_with_tracking])
@@ -3001,48 +3028,53 @@ from qh import mk_app, register_json_type
 from qh.rules import TransformSpec, HttpLocation, NameRule
 import uuid
 
+
 @dataclass
 class TrackingContext:
     request_id: str
     user_id: str = None
     session_id: str = None
-    
+
     @classmethod
     def from_headers(cls, request_id_header: str = None, **kwargs):
         return cls(
             request_id=request_id_header or str(uuid.uuid4()),
-            user_id=kwargs.get('user_id'),
-            session_id=kwargs.get('session_id')
+            user_id=kwargs.get("user_id"),
+            session_id=kwargs.get("session_id"),
         )
+
 
 # Register custom type
 register_json_type(
     TrackingContext,
     to_json=lambda ctx: {
-        'request_id': ctx.request_id,
-        'user_id': ctx.user_id,
-        'session_id': ctx.session_id
+        "request_id": ctx.request_id,
+        "user_id": ctx.user_id,
+        "session_id": ctx.session_id,
     },
-    from_json=lambda data: TrackingContext(**data)
+    from_json=lambda data: TrackingContext(**data),
 )
 
 # Rule to extract from headers
-tracking_context_rule = NameRule({
-    'tracking': TransformSpec(
-        http_location=HttpLocation.HEADER,
-        http_name='X-Tracking-Context',
-        ingress=TrackingContext.from_headers
-    )
-})
+tracking_context_rule = NameRule(
+    {
+        "tracking": TransformSpec(
+            http_location=HttpLocation.HEADER,
+            http_name="X-Tracking-Context",
+            ingress=TrackingContext.from_headers,
+        )
+    }
+)
+
 
 async def process_tracked(data: dict, tracking: TrackingContext):
     """Handler with full tracking context"""
     print(f"Request {tracking.request_id} from user {tracking.user_id}")
-    return {'processed': data, 'request_id': tracking.request_id}
+    return {"processed": data, "request_id": tracking.request_id}
+
 
 app = mk_app(
-    [process_tracked],
-    config=AppConfig(rule_chain=RuleChain([tracking_context_rule]))
+    [process_tracked], config=AppConfig(rule_chain=RuleChain([tracking_context_rule]))
 )
 ```
 
@@ -3067,11 +3099,13 @@ from qh.rules import NameRule, TransformSpec, HttpLocation
 from uuid import uuid4
 
 # Context variable for request-local tracking ID
-REQUEST_ID_CONTEXT: ContextVar[str] = ContextVar('request_id', default=None)
+REQUEST_ID_CONTEXT: ContextVar[str] = ContextVar("request_id", default=None)
+
 
 def get_request_id() -> str:
     """Get current request ID from context"""
     return REQUEST_ID_CONTEXT.get()
+
 
 def set_request_id(header_value: str = None) -> str:
     """Set and return request ID"""
@@ -3079,14 +3113,17 @@ def set_request_id(header_value: str = None) -> str:
     REQUEST_ID_CONTEXT.set(tid)
     return tid
 
+
 # Predefined rule for automatic tracking ID injection
-TRACKING_ID_RULE = NameRule({
-    'request_id': TransformSpec(
-        http_location=HttpLocation.HEADER,
-        http_name='X-Request-ID',
-        ingress=set_request_id
-    )
-})
+TRACKING_ID_RULE = NameRule(
+    {
+        "request_id": TransformSpec(
+            http_location=HttpLocation.HEADER,
+            http_name="X-Request-ID",
+            ingress=set_request_id,
+        )
+    }
+)
 ```
 
 ### Phase 2: Background Task Integration
@@ -3292,13 +3329,13 @@ Creates FastAPI-compatible async endpoint functions that:
 
 **HttpLocation Enum**:
 ```python
-- JSON_BODY       # Default for POST/PUT/PATCH
-- PATH            # URL path parameter
-- QUERY           # Query string parameter
-- HEADER          # HTTP header
-- COOKIE          # HTTP cookie
-- BINARY_BODY     # Raw binary payload
-- FORM_DATA       # Multipart form data
+-JSON_BODY  # Default for POST/PUT/PATCH
+-PATH  # URL path parameter
+-QUERY  # Query string parameter
+-HEADER  # HTTP header
+-COOKIE  # HTTP cookie
+-BINARY_BODY  # Raw binary payload
+-FORM_DATA  # Multipart form data
 ```
 
 **TransformSpec Dataclass**:
@@ -3384,8 +3421,9 @@ def delete_user(user_id: str) → DELETE /users/{user_id}
 register_type(
     MyClass,
     to_json=lambda obj: obj.to_dict(),
-    from_json=lambda data: MyClass.from_dict(data)
+    from_json=lambda data: MyClass.from_dict(data),
 )
+
 
 # Method 2: Decorator (auto-detects to_dict/from_dict)
 @register_json_type
@@ -3418,9 +3456,10 @@ class Point:
 ### Async Test Support
 ```python
 # From test_core.py
-async def async_greeter(greeting: str, name: str = 'world') -> str:
+async def async_greeter(greeting: str, name: str = "world") -> str:
     await asyncio.sleep(0.1)  # Simulate async operation
     return f"{greeting}, {name}!"
+
 
 # Works naturally with TestClient
 app = mk_fastapi_app([async_greeter])
@@ -3464,10 +3503,10 @@ response = TestClient(app).post("/async_greeter", ...)
    ```python
    RouteConfig(
        param_overrides={
-           'param_name': TransformSpec(
+           "param_name": TransformSpec(
                http_location=HttpLocation.HEADER,
                ingress=custom_decoder,
-               egress=custom_encoder
+               egress=custom_encoder,
            )
        }
    )
@@ -3555,13 +3594,15 @@ mk_store_dispatcher(
 from qh import mk_app
 from qh.testing import test_app
 
+
 def add(x: int, y: int) -> int:
     return x + y
+
 
 app = mk_app([add])
 
 with test_app(app) as client:
-    response = client.post('/add', json={'x': 3, 'y': 5})
+    response = client.post("/add", json={"x": 3, "y": 5})
     assert response.json() == 8
 ```
 
@@ -3689,12 +3730,12 @@ AppConfig(
 ### RouteConfig (function-level)
 ```python
 RouteConfig(
-    path='/custom/path',
-    methods=['GET', 'POST'],
+    path="/custom/path",
+    methods=["GET", "POST"],
     rule_chain=custom_rules,
-    param_overrides={'param': TransformSpec(...)},
-    summary='Brief description',
-    tags=['tag1', 'tag2']
+    param_overrides={"param": TransformSpec(...)},
+    summary="Brief description",
+    tags=["tag1", "tag2"],
 )
 ```
 
@@ -3704,7 +3745,7 @@ TransformSpec(
     http_location=HttpLocation.QUERY,
     ingress=custom_converter,  # HTTP → Python
     egress=custom_serializer,  # Python → HTTP
-    http_name='different_name'
+    http_name="different_name",
 )
 ```
 
@@ -3744,6 +3785,7 @@ TransformSpec(
 def add(x: int, y: int) -> int:
     return x + y
 
+
 app = mk_app([add])
 # → POST /add with JSON body
 ```
@@ -3751,10 +3793,12 @@ app = mk_app([add])
 ### With Conventions
 ```python
 def get_user(user_id: str) -> dict:
-    return {'user_id': user_id}
+    return {"user_id": user_id}
+
 
 def list_users(limit: int = 10) -> list:
     return [...]
+
 
 app = mk_app([get_user, list_users], use_conventions=True)
 # → GET /users/{user_id}
@@ -3765,10 +3809,10 @@ app = mk_app([get_user, list_users], use_conventions=True)
 ```python
 app = mk_app(
     {
-        func1: RouteConfig(path='/custom', methods=['GET']),
-        func2: {'path': '/other', 'methods': ['POST', 'PUT']},
+        func1: RouteConfig(path="/custom", methods=["GET"]),
+        func2: {"path": "/other", "methods": ["POST", "PUT"]},
     },
-    config=AppConfig(path_prefix='/api/v1')
+    config=AppConfig(path_prefix="/api/v1"),
 )
 ```
 
@@ -3776,17 +3820,15 @@ app = mk_app(
 ```python
 from qh.rules import NameRule, TransformSpec, HttpLocation
 
-my_rule = NameRule({
-    'api_key': TransformSpec(
-        http_location=HttpLocation.HEADER,
-        http_name='Authorization'
-    )
-})
-
-app = mk_app(
-    [func],
-    config=AppConfig(rule_chain=RuleChain([my_rule]))
+my_rule = NameRule(
+    {
+        "api_key": TransformSpec(
+            http_location=HttpLocation.HEADER, http_name="Authorization"
+        )
+    }
 )
+
+app = mk_app([func], config=AppConfig(rule_chain=RuleChain([my_rule])))
 ```
 
 ### Type Registration
@@ -3795,13 +3837,13 @@ import numpy as np
 from qh import register_type
 
 register_type(
-    np.ndarray,
-    to_json=lambda arr: arr.tolist(),
-    from_json=lambda lst: np.array(lst)
+    np.ndarray, to_json=lambda arr: arr.tolist(), from_json=lambda lst: np.array(lst)
 )
+
 
 def process(data: np.ndarray) -> np.ndarray:
     return data * 2
+
 
 app = mk_app([process])
 # JSON arrays ↔ NumPy arrays automatically
@@ -3822,6 +3864,7 @@ async def fetch_data(url: str) -> dict:
     response = await some_http_client.get(url)
     return response.json()
 
+
 app = mk_app([fetch_data])
 # Works seamlessly, handler awaits automatically
 ```
@@ -3831,13 +3874,15 @@ app = mk_app([fetch_data])
 ```python
 from qh.testing import test_app
 
+
 def add(x: int, y: int) -> int:
     return x + y
+
 
 app = mk_app([add])
 
 with test_app(app) as client:
-    response = client.post('/add', json={'x': 3, 'y': 5})
+    response = client.post("/add", json={"x": 3, "y": 5})
     assert response.json() == 8
 ```
 
@@ -4024,27 +4069,24 @@ Create a FastAPI application from Python functions.
 # Simple list of functions
 from qh import mk_app
 
+
 def add(x: int, y: int) -> int:
     return x + y
+
 
 app = mk_app([add])
 ```
 
 ```python
 # With custom configuration per function
-app = mk_app({
-    add: {
-        'path': '/calculate/add',
-        'methods': ['POST'],
-        'tags': ['math']
-    }
-})
+app = mk_app({add: {"path": "/calculate/add", "methods": ["POST"], "tags": ["math"]}})
 ```
 
 ```python
 # With conventions
 def get_user(user_id: str) -> dict:
-    return {'user_id': user_id}
+    return {"user_id": user_id}
+
 
 app = mk_app([get_user], use_conventions=True)
 # Creates: GET /users/{user_id}
@@ -4068,16 +4110,18 @@ When passing a dict to `mk_app`, each function can have a config dict with:
 **Example:**
 
 ```python
-app = mk_app({
-    get_user: {
-        'path': '/users/{user_id}',
-        'methods': ['GET'],
-        'tags': ['users'],
-        'summary': 'Get user by ID',
-        'description': 'Retrieve detailed information about a specific user',
-        'status_code': 200
+app = mk_app(
+    {
+        get_user: {
+            "path": "/users/{user_id}",
+            "methods": ["GET"],
+            "tags": ["users"],
+            "summary": "Get user by ID",
+            "description": "Retrieve detailed information about a specific user",
+            "status_code": 200,
+        }
     }
-})
+)
 ```
 
 ## Client Generation
@@ -4106,8 +4150,10 @@ Create a Python client from a FastAPI app (for testing).
 from qh import mk_app
 from qh.client import mk_client_from_app
 
+
 def add(x: int, y: int) -> int:
     return x + y
+
 
 app = mk_app([add])
 client = mk_client_from_app(app)
@@ -4142,10 +4188,10 @@ Create a client from an OpenAPI specification dictionary.
 from qh.client import mk_client_from_openapi
 import json
 
-with open('openapi.json') as f:
+with open("openapi.json") as f:
     spec = json.load(f)
 
-client = mk_client_from_openapi(spec, 'http://localhost:8000')
+client = mk_client_from_openapi(spec, "http://localhost:8000")
 result = client.add(x=10, y=20)
 ```
 
@@ -4175,7 +4221,7 @@ Create a client by fetching OpenAPI spec from a URL.
 from qh.client import mk_client_from_url
 
 # Connect to running server
-client = mk_client_from_url('http://localhost:8000/openapi.json')
+client = mk_client_from_url("http://localhost:8000/openapi.json")
 result = client.add(x=5, y=7)
 ```
 
@@ -4200,8 +4246,8 @@ HTTP client that provides Python function interface to HTTP endpoints.
 ```python
 from qh.client import HttpClient
 
-client = HttpClient('http://localhost:8000')
-client.add_function('add', '/add', 'POST')
+client = HttpClient("http://localhost:8000")
+client.add_function("add", "/add", "POST")
 
 result = client.add(x=3, y=5)
 ```
@@ -4244,7 +4290,7 @@ app = mk_app([add, multiply])
 spec = export_openapi(app, include_python_metadata=True)
 
 # Or save to file
-export_openapi(app, output_file='api-spec.json')
+export_openapi(app, output_file="api-spec.json")
 ```
 
 **x-python-signature Extension:**
@@ -4309,7 +4355,7 @@ spec = export_openapi(app, include_python_metadata=True)
 
 js_code = export_js_client(spec, class_name="MathClient", use_axios=True)
 
-with open('client.js', 'w') as f:
+with open("client.js", "w") as f:
     f.write(js_code)
 ```
 
@@ -4341,13 +4387,9 @@ Generate TypeScript client class from OpenAPI spec.
 ```python
 from qh.jsclient import export_ts_client
 
-ts_code = export_ts_client(
-    spec,
-    class_name="MathClient",
-    use_axios=True
-)
+ts_code = export_ts_client(spec, class_name="MathClient", use_axios=True)
 
-with open('client.ts', 'w') as f:
+with open("client.ts", "w") as f:
     f.write(ts_code)
 ```
 
@@ -4377,7 +4419,7 @@ from qh.testing import test_app
 app = mk_app([add])
 
 with test_app(app) as client:
-    response = client.post('/add', json={'x': 3, 'y': 5})
+    response = client.post("/add", json={"x": 3, "y": 5})
     assert response.status_code == 200
     assert response.json() == 8
 ```
@@ -4412,7 +4454,7 @@ import requests
 app = mk_app([add])
 
 with serve_app(app, port=8001) as url:
-    response = requests.post(f'{url}/add', json={'x': 3, 'y': 5})
+    response = requests.post(f"{url}/add", json={"x": 3, "y": 5})
     assert response.json() == 8
 # Server automatically stops after context
 ```
@@ -4446,12 +4488,13 @@ from qh.testing import run_app
 
 # Fast testing with TestClient
 with run_app(app) as client:
-    result = client.post('/add', json={'x': 3, 'y': 5})
+    result = client.post("/add", json={"x": 3, "y": 5})
 
 # Integration testing with real server
 with run_app(app, use_server=True, port=8001) as url:
     import requests
-    result = requests.post(f'{url}/add', json={'x': 3, 'y': 5})
+
+    result = requests.post(f"{url}/add", json={"x": 3, "y": 5})
 ```
 
 ### AppRunner
@@ -4485,12 +4528,13 @@ from qh.testing import AppRunner
 
 # TestClient mode
 with AppRunner(app) as client:
-    response = client.post('/add', json={'x': 3, 'y': 5})
+    response = client.post("/add", json={"x": 3, "y": 5})
 
 # Server mode
 with AppRunner(app, use_server=True, port=9000) as url:
     import requests
-    response = requests.post(f'{url}/add', json={'x': 3, 'y': 5})
+
+    response = requests.post(f"{url}/add", json={"x": 3, "y": 5})
 ```
 
 ### quick_test
@@ -4513,8 +4557,10 @@ Quick test helper for a single function.
 ```python
 from qh.testing import quick_test
 
+
 def add(x: int, y: int) -> int:
     return x + y
+
 
 result = quick_test(add, x=3, y=5)
 assert result == 8
@@ -4547,13 +4593,13 @@ from qh import register_type
 import numpy as np
 
 register_type(
-    np.ndarray,
-    to_json=lambda arr: arr.tolist(),
-    from_json=lambda data: np.array(data)
+    np.ndarray, to_json=lambda arr: arr.tolist(), from_json=lambda data: np.array(data)
 )
+
 
 def matrix_op(matrix: np.ndarray) -> np.ndarray:
     return matrix * 2
+
 
 app = mk_app([matrix_op])
 ```
@@ -4581,6 +4627,7 @@ Decorator to register a custom type (auto-detects `to_dict`/`from_dict`).
 ```python
 from qh import register_json_type
 
+
 @register_json_type
 class Point:
     def __init__(self, x: float, y: float):
@@ -4588,17 +4635,15 @@ class Point:
         self.y = y
 
     def to_dict(self):  # Auto-detected
-        return {'x': self.x, 'y': self.y}
+        return {"x": self.x, "y": self.y}
 
     @classmethod
     def from_dict(cls, data):  # Auto-detected
-        return cls(data['x'], data['y'])
+        return cls(data["x"], data["y"])
+
 
 # Or with custom functions
-@register_json_type(
-    to_json=lambda p: [p.x, p.y],
-    from_json=lambda d: Point(d[0], d[1])
-)
+@register_json_type(to_json=lambda p: [p.x, p.y], from_json=lambda d: Point(d[0], d[1]))
 class Point2:
     def __init__(self, x: float, y: float):
         self.x = x
@@ -4627,13 +4672,17 @@ Create transform rules for parameter handling.
 from qh import mk_app, mk_rules
 from qh.transform_utils import TransformSpec, HttpLocation
 
-rules = mk_rules({
-    'user_id': TransformSpec(http_location=HttpLocation.PATH),
-    'api_key': TransformSpec(http_location=HttpLocation.HEADER),
-})
+rules = mk_rules(
+    {
+        "user_id": TransformSpec(http_location=HttpLocation.PATH),
+        "api_key": TransformSpec(http_location=HttpLocation.HEADER),
+    }
+)
+
 
 def get_data(user_id: str, api_key: str) -> dict:
-    return {'user_id': user_id, 'authorized': True}
+    return {"user_id": user_id, "authorized": True}
+
 
 app = mk_app([get_data], rules=rules)
 # user_id from path, api_key from headers
@@ -4661,17 +4710,18 @@ Specification for parameter transformation.
 ```python
 from qh.transform_utils import TransformSpec, HttpLocation
 
+
 # Custom type conversion
 def parse_date(s: str) -> datetime:
     return datetime.fromisoformat(s)
 
+
 def format_date(d: datetime) -> str:
     return d.isoformat()
 
+
 spec = TransformSpec(
-    http_location=HttpLocation.QUERY,
-    ingress=parse_date,
-    egress=format_date
+    http_location=HttpLocation.QUERY, ingress=parse_date, egress=format_date
 )
 ```
 
@@ -4719,6 +4769,7 @@ Convert a Store or Mall (from `dol`) to HTTP endpoints.
 ```python
 from qh import mall_to_qh
 
+
 class UserStore:
     def __init__(self):
         self._data = {}
@@ -4735,14 +4786,10 @@ class UserStore:
     def __iter__(self):
         return iter(self._data)
 
+
 store = UserStore()
 
-app = mall_to_qh(
-    store,
-    get_obj=lambda: store,
-    base_path='/users',
-    tags=['users']
-)
+app = mall_to_qh(store, get_obj=lambda: store, base_path="/users", tags=["users"])
 
 # Creates endpoints:
 # GET /users - list all
@@ -4834,8 +4881,8 @@ python_type_to_ts_type("dict")  # "Record<string, any>"
 ### Default Values
 
 ```python
-DEFAULT_HTTP_METHOD = 'POST'
-DEFAULT_PATH_PREFIX = '/'
+DEFAULT_HTTP_METHOD = "POST"
+DEFAULT_PATH_PREFIX = "/"
 DEFAULT_STATUS_CODE = 200
 ```
 
@@ -4860,6 +4907,7 @@ qh uses FastAPI's `HTTPException` for errors:
 ```python
 from fastapi import HTTPException
 
+
 def get_user(user_id: str) -> dict:
     if user_id not in users:
         raise HTTPException(status_code=404, detail="User not found")
@@ -4875,6 +4923,7 @@ def divide(x: float, y: float) -> float:
     if y == 0:
         raise ValueError("Cannot divide by zero")
     return x / y
+
 
 # ValueError becomes HTTP 500 with error detail
 ```
@@ -4957,11 +5006,14 @@ Create APIs from plain Python functions with no decorators or boilerplate:
 ```python
 from qh import mk_app
 
+
 def multiply(x: int, y: int) -> int:
     return x * y
 
+
 def greet(name: str = "World") -> str:
     return f"Hello, {name}!"
+
 
 app = mk_app([multiply, greet])
 ```
@@ -4980,17 +5032,17 @@ qh automatically handles type conversion between Python and JSON:
 from typing import List, Dict, Optional
 from datetime import datetime
 
+
 def process_data(
-    values: List[int],
-    metadata: Dict[str, str],
-    timestamp: Optional[datetime] = None
+    values: List[int], metadata: Dict[str, str], timestamp: Optional[datetime] = None
 ) -> dict:
     return {
-        'sum': sum(values),
-        'count': len(values),
-        'metadata': metadata,
-        'processed_at': timestamp or datetime.now()
+        "sum": sum(values),
+        "count": len(values),
+        "metadata": metadata,
+        "processed_at": timestamp or datetime.now(),
     }
+
 
 app = mk_app([process_data])
 ```
@@ -5020,16 +5072,21 @@ Control which HTTP methods are supported:
 ```python
 from qh import mk_app
 
+
 def get_status() -> dict:
-    return {'status': 'running', 'uptime': 3600}
+    return {"status": "running", "uptime": 3600}
+
 
 def create_item(name: str, value: int) -> dict:
-    return {'id': 123, 'name': name, 'value': value}
+    return {"id": 123, "name": name, "value": value}
 
-app = mk_app({
-    get_status: {'methods': ['GET']},
-    create_item: {'methods': ['POST']},
-})
+
+app = mk_app(
+    {
+        get_status: {"methods": ["GET"]},
+        create_item: {"methods": ["POST"]},
+    }
+)
 ```
 
 ### 4. Path Parameters
@@ -5038,14 +5095,10 @@ Use path parameters for RESTful URLs:
 
 ```python
 def get_item(item_id: str) -> dict:
-    return {'item_id': item_id, 'name': f'Item {item_id}'}
+    return {"item_id": item_id, "name": f"Item {item_id}"}
 
-app = mk_app({
-    get_item: {
-        'path': '/items/{item_id}',
-        'methods': ['GET']
-    }
-})
+
+app = mk_app({get_item: {"path": "/items/{item_id}", "methods": ["GET"]}})
 ```
 
 **Usage:**
@@ -5060,19 +5113,10 @@ GET requests automatically use query parameters:
 
 ```python
 def search(query: str, limit: int = 10, offset: int = 0) -> dict:
-    return {
-        'query': query,
-        'limit': limit,
-        'offset': offset,
-        'results': []
-    }
+    return {"query": query, "limit": limit, "offset": offset, "results": []}
 
-app = mk_app({
-    search: {
-        'path': '/search',
-        'methods': ['GET']
-    }
-})
+
+app = mk_app({search: {"path": "/search", "methods": ["GET"]}})
 ```
 
 **Usage:**
@@ -5087,24 +5131,31 @@ Enable automatic RESTful routing based on function names:
 ```python
 from qh import mk_app
 
+
 # Function names follow patterns: {action}_{resource}
 def get_user(user_id: str) -> dict:
-    return {'user_id': user_id, 'name': 'John'}
+    return {"user_id": user_id, "name": "John"}
+
 
 def list_users(limit: int = 10) -> list:
-    return [{'user_id': str(i)} for i in range(limit)]
+    return [{"user_id": str(i)} for i in range(limit)]
+
 
 def create_user(name: str, email: str) -> dict:
-    return {'user_id': '123', 'name': name, 'email': email}
+    return {"user_id": "123", "name": name, "email": email}
+
 
 def update_user(user_id: str, name: str) -> dict:
-    return {'user_id': user_id, 'name': name}
+    return {"user_id": user_id, "name": name}
+
 
 def delete_user(user_id: str) -> dict:
-    return {'user_id': user_id, 'deleted': True}
+    return {"user_id": user_id, "deleted": True}
 
-app = mk_app([get_user, list_users, create_user, update_user, delete_user],
-             use_conventions=True)
+
+app = mk_app(
+    [get_user, list_users, create_user, update_user, delete_user], use_conventions=True
+)
 ```
 
 **Automatic routes created:**
@@ -5130,24 +5181,25 @@ Customize individual functions:
 ```python
 from qh import mk_app
 
+
 def health_check() -> dict:
-    return {'status': 'healthy'}
+    return {"status": "healthy"}
+
 
 def analyze_text(text: str) -> dict:
-    return {'length': len(text), 'words': len(text.split())}
+    return {"length": len(text), "words": len(text.split())}
 
-app = mk_app({
-    health_check: {
-        'path': '/health',
-        'methods': ['GET'],
-        'tags': ['monitoring']
-    },
-    analyze_text: {
-        'path': '/analyze',
-        'methods': ['POST'],
-        'tags': ['text-processing']
+
+app = mk_app(
+    {
+        health_check: {"path": "/health", "methods": ["GET"], "tags": ["monitoring"]},
+        analyze_text: {
+            "path": "/analyze",
+            "methods": ["POST"],
+            "tags": ["text-processing"],
+        },
     }
-})
+)
 ```
 
 ### Transform Rules
@@ -5159,13 +5211,17 @@ from qh import mk_app, mk_rules
 from qh.transform_utils import TransformSpec, HttpLocation
 
 # Global rules apply to all functions
-rules = mk_rules({
-    'user_id': TransformSpec(http_location=HttpLocation.PATH),
-    'api_key': TransformSpec(http_location=HttpLocation.HEADER),
-})
+rules = mk_rules(
+    {
+        "user_id": TransformSpec(http_location=HttpLocation.PATH),
+        "api_key": TransformSpec(http_location=HttpLocation.HEADER),
+    }
+)
+
 
 def get_user_data(user_id: str, api_key: str) -> dict:
-    return {'user_id': user_id, 'authorized': True}
+    return {"user_id": user_id, "authorized": True}
+
 
 app = mk_app([get_user_data], rules=rules)
 ```
@@ -5183,23 +5239,26 @@ from typing import List, Dict, Optional, Union
 from datetime import datetime, date, time
 from enum import Enum
 
+
 class Status(Enum):
     PENDING = "pending"
     ACTIVE = "active"
     COMPLETED = "completed"
+
 
 def complex_function(
     integers: List[int],
     mapping: Dict[str, float],
     optional_date: Optional[date],
     status: Status,
-    union_type: Union[int, str]
+    union_type: Union[int, str],
 ) -> dict:
     return {
-        'sum': sum(integers),
-        'avg_value': sum(mapping.values()) / len(mapping),
-        'status': status.value
+        "sum": sum(integers),
+        "avg_value": sum(mapping.values()) / len(mapping),
+        "status": status.value,
     }
+
 
 app = mk_app([complex_function])
 ```
@@ -5211,6 +5270,7 @@ Register custom types for automatic serialization:
 ```python
 from qh import mk_app, register_json_type
 
+
 @register_json_type
 class Point:
     def __init__(self, x: float, y: float):
@@ -5218,20 +5278,23 @@ class Point:
         self.y = y
 
     def to_dict(self):
-        return {'x': self.x, 'y': self.y}
+        return {"x": self.x, "y": self.y}
 
     @classmethod
     def from_dict(cls, data):
-        return cls(data['x'], data['y'])
+        return cls(data["x"], data["y"])
 
     def distance_from_origin(self):
-        return (self.x ** 2 + self.y ** 2) ** 0.5
+        return (self.x**2 + self.y**2) ** 0.5
+
 
 def create_point(x: float, y: float) -> Point:
     return Point(x, y)
 
+
 def calculate_distance(point: Point) -> float:
     return point.distance_from_origin()
+
 
 app = mk_app([create_point, calculate_distance])
 ```
@@ -5261,13 +5324,13 @@ import numpy as np
 
 # Custom serializer for numpy arrays
 register_type(
-    np.ndarray,
-    to_json=lambda arr: arr.tolist(),
-    from_json=lambda data: np.array(data)
+    np.ndarray, to_json=lambda arr: arr.tolist(), from_json=lambda data: np.array(data)
 )
+
 
 def matrix_multiply(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return np.matmul(a, b)
+
 
 app = mk_app([matrix_multiply])
 ```
@@ -5282,12 +5345,15 @@ Generate Python clients from your API:
 from qh import mk_app, export_openapi
 from qh.client import mk_client_from_app
 
+
 # Create the API
 def add(x: int, y: int) -> int:
     return x + y
 
+
 def multiply(x: int, y: int) -> int:
     return x * y
+
 
 app = mk_app([add, multiply])
 
@@ -5307,7 +5373,7 @@ print(result)  # 28
 from qh.client import mk_client_from_url
 
 # Connect to running API
-client = mk_client_from_url('http://localhost:8000/openapi.json')
+client = mk_client_from_url("http://localhost:8000/openapi.json")
 result = client.add(x=10, y=20)
 ```
 
@@ -5319,9 +5385,11 @@ Generate TypeScript clients with full type safety:
 from qh import mk_app, export_openapi
 from qh.jsclient import export_ts_client
 
+
 def add(x: int, y: int) -> int:
     """Add two numbers."""
     return x + y
+
 
 app = mk_app([add])
 spec = export_openapi(app, include_python_metadata=True)
@@ -5330,7 +5398,7 @@ spec = export_openapi(app, include_python_metadata=True)
 ts_code = export_ts_client(spec, class_name="MathClient", use_axios=True)
 
 # Save to file
-with open('client.ts', 'w') as f:
+with open("client.ts", "w") as f:
     f.write(ts_code)
 ```
 
@@ -5382,7 +5450,7 @@ from qh.jsclient import export_js_client
 js_code = export_js_client(
     spec,
     class_name="ApiClient",
-    use_axios=False  # Use fetch instead
+    use_axios=False,  # Use fetch instead
 )
 ```
 
@@ -5395,21 +5463,19 @@ Export OpenAPI specs with Python-specific metadata:
 ```python
 from qh import mk_app, export_openapi
 
+
 def add(x: int, y: int = 10) -> int:
     """Add two numbers together."""
     return x + y
 
+
 app = mk_app([add])
 
 # Export with Python metadata
-spec = export_openapi(
-    app,
-    include_python_metadata=True,
-    include_examples=True
-)
+spec = export_openapi(app, include_python_metadata=True, include_examples=True)
 
 # Save to file
-export_openapi(app, output_file='openapi.json')
+export_openapi(app, output_file="openapi.json")
 ```
 
 **The spec includes:**
@@ -5437,6 +5503,7 @@ qh includes built-in support for the Store/Mall pattern from the `dol` library:
 ```python
 from qh import mall_to_qh
 
+
 # Create a mall (multi-level store)
 class UserPreferences:
     def __init__(self):
@@ -5456,14 +5523,15 @@ class UserPreferences:
     def __iter__(self):
         return iter(self._data)
 
+
 mall = UserPreferences()
 
 # Convert to HTTP endpoints
 app = mall_to_qh(
     mall,
     get_obj=lambda user_id: mall[user_id],
-    base_path='/users/{user_id}/preferences',
-    tags=['user-preferences']
+    base_path="/users/{user_id}/preferences",
+    tags=["user-preferences"],
 )
 ```
 
@@ -5482,8 +5550,10 @@ Test a single function instantly:
 ```python
 from qh.testing import quick_test
 
+
 def add(x: int, y: int) -> int:
     return x + y
+
 
 result = quick_test(add, x=3, y=5)
 assert result == 8
@@ -5497,13 +5567,15 @@ Use FastAPI's TestClient for fast unit tests:
 from qh import mk_app
 from qh.testing import test_app
 
+
 def add(x: int, y: int) -> int:
     return x + y
+
 
 app = mk_app([add])
 
 with test_app(app) as client:
-    response = client.post('/add', json={'x': 3, 'y': 5})
+    response = client.post("/add", json={"x": 3, "y": 5})
     assert response.status_code == 200
     assert response.json() == 8
 ```
@@ -5519,7 +5591,7 @@ import requests
 app = mk_app([add])
 
 with serve_app(app, port=8001) as url:
-    response = requests.post(f'{url}/add', json={'x': 3, 'y': 5})
+    response = requests.post(f"{url}/add", json={"x": 3, "y": 5})
     assert response.json() == 8
 ```
 
@@ -5530,8 +5602,10 @@ Verify functions work identically through HTTP:
 ```python
 from qh import mk_app, mk_client_from_app
 
+
 def calculate(x: int, y: int) -> int:
     return x * y + x
+
 
 # Direct call
 direct = calculate(3, 5)
@@ -5556,6 +5630,7 @@ def divide(x: float, y: float) -> float:
         raise ValueError("Cannot divide by zero")
     return x / y
 
+
 app = mk_app([divide])
 ```
 
@@ -5574,6 +5649,7 @@ Function defaults work as expected:
 ```python
 def greet(name: str = "World", title: str = "Mr.") -> str:
     return f"Hello, {title} {name}!"
+
 
 app = mk_app([greet])
 ```
@@ -5606,7 +5682,8 @@ def analyze_sentiment(text: str) -> dict:
         Dictionary with sentiment score and label
     """
     # ... implementation ...
-    return {'score': 0.8, 'label': 'positive'}
+    return {"score": 0.8, "label": "positive"}
+
 
 app = mk_app([analyze_sentiment])
 ```
@@ -5639,18 +5716,22 @@ Use FastAPI middleware and dependencies:
 from qh import mk_app
 from fastapi import Depends, Header
 
+
 def verify_token(x_api_key: str = Header(...)):
     if x_api_key != "secret":
         raise HTTPException(401, "Invalid API key")
     return x_api_key
 
+
 def protected_operation(value: int, token: str = Depends(verify_token)) -> int:
     return value * 2
+
 
 app = mk_app([protected_operation])
 
 # Add middleware
 from fastapi.middleware.cors import CORSMiddleware
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -5669,6 +5750,7 @@ Always use type annotations for best results:
 def add(x: int, y: int) -> int:
     return x + y
 
+
 # Works but no validation
 def add(x, y):
     return x + y
@@ -5683,8 +5765,10 @@ Use clear function names, especially with conventions:
 def get_user(user_id: str) -> dict:
     pass
 
+
 def list_orders(user_id: str, limit: int = 10) -> list:
     pass
+
 
 # Avoid - unclear intent
 def fetch(id: str) -> dict:
@@ -5698,6 +5782,7 @@ Use custom types for domain objects:
 ```python
 from qh import register_json_type
 
+
 @register_json_type
 class Order:
     def __init__(self, order_id: str, items: list, total: float):
@@ -5706,15 +5791,12 @@ class Order:
         self.total = total
 
     def to_dict(self):
-        return {
-            'order_id': self.order_id,
-            'items': self.items,
-            'total': self.total
-        }
+        return {"order_id": self.order_id, "items": self.items, "total": self.total}
 
     @classmethod
     def from_dict(cls, data):
         return cls(**data)
+
 
 def create_order(items: list, total: float) -> Order:
     return Order("ORD123", items, total)
@@ -5799,13 +5881,16 @@ pip install qh
 ```python
 from qh import mk_app
 
+
 def add(x: int, y: int) -> int:
     """Add two numbers."""
     return x + y
 
+
 def greet(name: str, title: str = "Mr.") -> str:
     """Greet someone with optional title."""
     return f"Hello, {title} {name}!"
+
 
 # Create FastAPI app with automatic endpoints
 app = mk_app([add, greet])
@@ -5822,11 +5907,11 @@ from qh.testing import test_app
 
 with test_app(app) as client:
     # Test the add function
-    response = client.post('/add', json={'x': 3, 'y': 5})
+    response = client.post("/add", json={"x": 3, "y": 5})
     assert response.json() == 8
 
     # Test the greet function
-    response = client.post('/greet', json={'name': 'Alice'})
+    response = client.post("/greet", json={"name": "Alice"})
     assert response.json() == "Hello, Mr. Alice!"
 ```
 
@@ -5835,6 +5920,7 @@ with test_app(app) as client:
 ```python
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=8000)
 ```
 
@@ -5857,30 +5943,35 @@ Use RESTful conventions for automatic path and method inference:
 ```python
 from qh import mk_app
 
+
 def get_user(user_id: str) -> dict:
     """Get a user by ID."""
-    return {'user_id': user_id, 'name': 'Test User'}
+    return {"user_id": user_id, "name": "Test User"}
+
 
 def list_users(limit: int = 10) -> list:
     """List users with pagination."""
-    return [{'user_id': str(i), 'name': f'User {i}'} for i in range(limit)]
+    return [{"user_id": str(i), "name": f"User {i}"} for i in range(limit)]
+
 
 def create_user(name: str, email: str) -> dict:
     """Create a new user."""
-    return {'user_id': '123', 'name': name, 'email': email}
+    return {"user_id": "123", "name": name, "email": email}
+
 
 def update_user(user_id: str, name: str) -> dict:
     """Update a user."""
-    return {'user_id': user_id, 'name': name}
+    return {"user_id": user_id, "name": name}
+
 
 def delete_user(user_id: str) -> dict:
     """Delete a user."""
-    return {'user_id': user_id, 'status': 'deleted'}
+    return {"user_id": user_id, "status": "deleted"}
+
 
 # Enable conventions to get RESTful routing
 app = mk_app(
-    [get_user, list_users, create_user, update_user, delete_user],
-    use_conventions=True
+    [get_user, list_users, create_user, update_user, delete_user], use_conventions=True
 )
 ```
 
@@ -5907,7 +5998,7 @@ client = mk_client_from_app(app)
 result = client.add(x=3, y=5)
 print(result)  # 8
 
-user = client.get_user(user_id='123')
+user = client.get_user(user_id="123")
 print(user)  # {'user_id': '123', 'name': 'Test User'}
 ```
 
@@ -5920,7 +6011,7 @@ spec = export_openapi(app, include_python_metadata=True)
 ts_code = export_ts_client(spec, use_axios=True)
 
 # Save to file
-with open('api-client.ts', 'w') as f:
+with open("api-client.ts", "w") as f:
     f.write(ts_code)
 ```
 
@@ -5960,6 +6051,7 @@ Register custom types for automatic serialization:
 ```python
 from qh import mk_app, register_json_type
 
+
 @register_json_type
 class Point:
     def __init__(self, x: float, y: float):
@@ -5967,15 +6059,17 @@ class Point:
         self.y = y
 
     def to_dict(self):
-        return {'x': self.x, 'y': self.y}
+        return {"x": self.x, "y": self.y}
 
     @classmethod
     def from_dict(cls, data):
-        return cls(data['x'], data['y'])
+        return cls(data["x"], data["y"])
+
 
 def distance(point: Point) -> float:
     """Calculate distance from origin."""
-    return (point.x ** 2 + point.y ** 2) ** 0.5
+    return (point.x**2 + point.y**2) ** 0.5
+
 
 app = mk_app([distance])
 
@@ -5983,7 +6077,7 @@ app = mk_app([distance])
 from qh.testing import test_app
 
 with test_app(app) as client:
-    response = client.post('/distance', json={'point': {'x': 3.0, 'y': 4.0}})
+    response = client.post("/distance", json={"point": {"x": 3.0, "y": 4.0}})
     assert response.json() == 5.0
 ```
 
@@ -6005,7 +6099,7 @@ config = AppConfig(
     title="My API",
     version="1.0.0",
     path_prefix="/api/v1",
-    default_methods=['GET', 'POST']
+    default_methods=["GET", "POST"],
 )
 
 app = mk_app([add, subtract], config=config)
@@ -6014,10 +6108,12 @@ app = mk_app([add, subtract], config=config)
 ### Per-Function Configuration
 
 ```python
-app = mk_app({
-    add: {'path': '/math/add', 'methods': ['GET']},
-    subtract: {'path': '/math/subtract', 'methods': ['POST']},
-})
+app = mk_app(
+    {
+        add: {"path": "/math/add", "methods": ["GET"]},
+        subtract: {"path": "/math/subtract", "methods": ["POST"]},
+    }
+)
 ```
 
 ### Error Handling
@@ -6029,17 +6125,18 @@ def divide(x: float, y: float) -> float:
         raise ValueError("Cannot divide by zero")
     return x / y
 
+
 app = mk_app([divide])
 
 with test_app(app) as client:
     # Normal case
-    response = client.post('/divide', json={'x': 10.0, 'y': 2.0})
+    response = client.post("/divide", json={"x": 10.0, "y": 2.0})
     assert response.json() == 5.0
 
     # Error case - returns 500 with error message
-    response = client.post('/divide', json={'x': 10.0, 'y': 0.0})
+    response = client.post("/divide", json={"x": 10.0, "y": 0.0})
     assert response.status_code == 500
-    assert "Cannot divide by zero" in response.json()['detail']
+    assert "Cannot divide by zero" in response.json()["detail"]
 ```
 
 ## Philosophy
@@ -6203,9 +6300,11 @@ export PYTHONPATH=/path/to/qh:$PYTHONPATH
 ```python
 from qh import mk_app
 
+
 # Single function
 def greet(name: str) -> str:
     return f"Hello, {name}!"
+
 
 app = mk_app(greet)
 
@@ -6213,16 +6312,15 @@ app = mk_app(greet)
 app = mk_app([func1, func2, func3])
 
 # With configuration
-app = mk_app(
-    [func1, func2],
-    config={'path_prefix': '/api/v1'}
-)
+app = mk_app([func1, func2], config={"path_prefix": "/api/v1"})
 
 # Per-function config
-app = mk_app({
-    func1: {'path': '/custom', 'methods': ['GET', 'POST']},
-    func2: None,  # Use defaults
-})
+app = mk_app(
+    {
+        func1: {"path": "/custom", "methods": ["GET", "POST"]},
+        func2: None,  # Use defaults
+    }
+)
 ```
 
 ### Running
@@ -6321,13 +6419,13 @@ import numpy as np
 
 # Register a custom type
 register_type(
-    np.ndarray,
-    to_json=lambda arr: arr.tolist(),
-    from_json=lambda data: np.array(data)
+    np.ndarray, to_json=lambda arr: arr.tolist(), from_json=lambda data: np.array(data)
 )
+
 
 def process_array(data: np.ndarray) -> np.ndarray:
     return data * 2
+
 
 app = mk_app([process_array])
 # NumPy arrays automatically converted to/from JSON!
@@ -6347,11 +6445,12 @@ from qh.types import register_type
 register_type(
     MyClass,
     to_json=lambda obj: obj.to_dict(),
-    from_json=lambda data: MyClass.from_dict(data)
+    from_json=lambda data: MyClass.from_dict(data),
 )
 
 # Method 2: Decorator (auto-detects to_dict/from_dict methods)
 from qh.types import register_json_type
+
 
 @register_json_type
 class Point:
@@ -6360,11 +6459,11 @@ class Point:
         self.y = y
 
     def to_dict(self):
-        return {'x': self.x, 'y': self.y}
+        return {"x": self.x, "y": self.y}
 
     @classmethod
     def from_dict(cls, data):
-        return cls(data['x'], data['y'])
+        return cls(data["x"], data["y"])
 ```
 
 ### 3. Enhanced Path Parameter Handling
@@ -6437,11 +6536,14 @@ app = mk_app([search_products], use_conventions=True)
 ```python
 from qh import mk_app
 
+
 def get_product(product_id: str) -> dict:
-    return {'product_id': product_id, 'name': 'Widget'}
+    return {"product_id": product_id, "name": "Widget"}
+
 
 def list_products(category: str = None) -> list:
-    return [{'product_id': '1', 'name': 'Widget'}]
+    return [{"product_id": "1", "name": "Widget"}]
+
 
 app = mk_app([get_product, list_products], use_conventions=True)
 
@@ -6457,13 +6559,13 @@ from qh import mk_app, register_type
 import numpy as np
 
 register_type(
-    np.ndarray,
-    to_json=lambda arr: arr.tolist(),
-    from_json=lambda lst: np.array(lst)
+    np.ndarray, to_json=lambda arr: arr.tolist(), from_json=lambda lst: np.array(lst)
 )
+
 
 def add_arrays(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return a + b
+
 
 app = mk_app([add_arrays])
 
@@ -6477,18 +6579,21 @@ app = mk_app([add_arrays])
 ```python
 from qh import mk_app
 
+
 def get_user(user_id: str) -> dict:
-    return {'user_id': user_id}
+    return {"user_id": user_id}
+
 
 def special_endpoint(data: dict) -> dict:
-    return {'processed': True}
+    return {"processed": True}
+
 
 app = mk_app(
     {
         get_user: {},  # Use conventions
-        special_endpoint: {'path': '/custom', 'methods': ['POST']},  # Override
+        special_endpoint: {"path": "/custom", "methods": ["POST"]},  # Override
     },
-    use_conventions=True
+    use_conventions=True,
 )
 
 # GET /users/{user_id}  (from conventions)
@@ -6611,6 +6716,7 @@ au has everything qh needs:
    def my_func(x: int):  # Type hint ignored!
        return x * 2
 
+
    # Should:
    @async_compute
    def my_func(x: int):  # Auto-validates x is int
@@ -6630,14 +6736,19 @@ au has everything qh needs:
 5. **Convention Over Configuration** - Too verbose
    ```python
    # Currently (verbose):
-   store = FileSystemStore('/tmp/tasks', ttl_seconds=3600)
+   store = FileSystemStore("/tmp/tasks", ttl_seconds=3600)
    backend = ThreadBackend(store)
+
+
    @async_compute(backend=backend, store=store)
-   def my_func(x): return x * 2
+   def my_func(x):
+       return x * 2
+
 
    # Should (convention-based):
    @async_compute  # Uses AU_BACKEND and AU_STORAGE from env
-   def my_func(x): return x * 2
+   def my_func(x):
+       return x * 2
    ```
 
 ### 3. What Should Be Improved/Extended?
@@ -6673,12 +6784,14 @@ au has everything qh needs:
 
 from au import async_compute, mk_http_interface
 
+
 @async_compute
 def my_func(x: int) -> int:
     return x * 2
 
+
 # Each function gets its own endpoint
-app = mk_http_interface([my_func], pattern='function-per-endpoint')
+app = mk_http_interface([my_func], pattern="function-per-endpoint")
 
 # Now works like qh:
 # POST /my_func {"x": 5}
@@ -6690,16 +6803,20 @@ app = mk_http_interface([my_func], pattern='function-per-endpoint')
 from au import async_compute
 from pydantic import BaseModel
 
+
 class Input(BaseModel):
     x: int
     multiplier: int = 2
 
+
 class Output(BaseModel):
     result: int
+
 
 @async_compute
 def my_func(input: Input) -> Output:
     return Output(result=input.x * input.multiplier)
+
 
 # Auto-validates input, serializes output
 ```
@@ -6715,15 +6832,18 @@ def my_func(input: Input) -> Output:
 ```python
 from au import async_compute, export_openapi_spec
 
+
 @async_compute
 def my_func(x: int) -> int:
     return x * 2
+
 
 # Generate OpenAPI 3.0 spec
 spec = export_openapi_spec([my_func])
 
 # Generate Python client
 from au.client import mk_client
+
 client = mk_client(spec)
 result = client.my_func(x=5)
 ```
@@ -6732,17 +6852,22 @@ result = client.my_func(x=5)
 ```python
 # Auto-configure from environment
 import os
-os.environ['AU_BACKEND'] = 'redis'
-os.environ['AU_REDIS_URL'] = 'redis://localhost:6379'
-os.environ['AU_STORAGE'] = 'filesystem'
-os.environ['AU_STORAGE_PATH'] = '/var/au/tasks'
+
+os.environ["AU_BACKEND"] = "redis"
+os.environ["AU_REDIS_URL"] = "redis://localhost:6379"
+os.environ["AU_STORAGE"] = "filesystem"
+os.environ["AU_STORAGE_PATH"] = "/var/au/tasks"
+
 
 @async_compute  # Uses above config automatically
-def my_func(x): return x * 2
+def my_func(x):
+    return x * 2
+
 
 # Or from config file (au.toml):
-@async_compute.from_config('production')
-def my_func(x): return x * 2
+@async_compute.from_config("production")
+def my_func(x):
+    return x * 2
 ```
 
 ## Strategic Recommendations
@@ -6923,8 +7048,8 @@ from qh.au_integration import use_au_thread_backend
 
 app = mk_app(
     [my_func],
-    async_funcs=['my_func'],
-    async_config=use_au_thread_backend()  # ← One line!
+    async_funcs=["my_func"],
+    async_config=use_au_thread_backend(),  # ← One line!
 )
 ```
 
@@ -6964,7 +7089,7 @@ app = mk_app(
    policy = RetryPolicy(
        max_attempts=3,
        backoff=BackoffStrategy.EXPONENTIAL,
-       retry_on=[TimeoutError, ConnectionError]
+       retry_on=[TimeoutError, ConnectionError],
    )
    ```
 
@@ -6989,8 +7114,10 @@ app = mk_app(
    from au.testing import SyncTestBackend, mock_async
 
    with mock_async() as mock:
+
        @async_compute
-       def my_func(x): return x * 2
+       def my_func(x):
+           return x * 2
 
        handle = my_func.async_run(x=5)
        assert handle.get_result() == 10
@@ -7010,7 +7137,9 @@ Current:
 ```python
 # Option A: Use decorator (no HTTP)
 @async_compute
-def my_func(x): return x * 2
+def my_func(x):
+    return x * 2
+
 
 # Option B: Use HTTP (manual registration)
 app = mk_http_interface([my_func])
@@ -7019,8 +7148,10 @@ app = mk_http_interface([my_func])
 Should be:
 ```python
 # Decorator should optionally create HTTP endpoints
-@async_compute(http=True, path='/compute')
-def my_func(x): return x * 2
+@async_compute(http=True, path="/compute")
+def my_func(x):
+    return x * 2
+
 
 # Or auto-discover decorated functions
 app = create_app_from_decorator()  # Finds all @async_compute
@@ -7051,6 +7182,7 @@ No Pydantic integration for validation:
 def my_func(x: int) -> int:  # Type hints ignored
     return x * 2
 
+
 # Should: Auto-validate with Pydantic
 @async_compute
 def my_func(x: int) -> int:  # Auto-validates x is int
@@ -7075,17 +7207,21 @@ def my_func(x: int) -> int:  # Auto-validates x is int
 Need more shortcuts:
 ```python
 # Current: Too verbose
-store = FileSystemStore('/tmp/tasks', ttl_seconds=3600)
+store = FileSystemStore("/tmp/tasks", ttl_seconds=3600)
 backend = ThreadBackend(store)
+
+
 @async_compute(backend=backend, store=store)
 def my_func(x): ...
+
 
 # Should: Convention-based
 @async_compute  # Uses env vars or defaults
 def my_func(x): ...
 
+
 # Or named configs
-@async_compute.with_config('production')  # Loads from config file
+@async_compute.with_config("production")  # Loads from config file
 def my_func(x): ...
 ```
 
@@ -7102,7 +7238,8 @@ try:
         use_au_process_backend,
         use_au_redis_backend,
     )
-    __all__ += ['use_au_backend', 'use_au_thread_backend', ...]
+
+    __all__ += ["use_au_backend", "use_au_thread_backend", ...]
 except ImportError:
     pass  # au not installed
 ```
@@ -7127,8 +7264,7 @@ Add tests:
 ```python
 # tests/test_au_integration.py
 @pytest.mark.skipif(not HAS_AU, reason="au not installed")
-def test_qh_with_au_backend():
-    ...
+def test_qh_with_au_backend(): ...
 ```
 
 ### 5. **Async Decorator Integration**
@@ -7138,8 +7274,11 @@ Allow using au's decorator directly:
 from au import async_compute
 from qh import mk_app
 
+
 @async_compute(backend=ThreadBackend(store))
-def my_func(x): return x * 2
+def my_func(x):
+    return x * 2
+
 
 # qh should detect and use au's async
 app = mk_app([my_func])  # Auto-detects au decorator
@@ -7229,7 +7368,7 @@ app = mk_app([my_func])  # Auto-detects au decorator
 # Development (built-in)
 app = mk_app(
     [my_func],
-    async_funcs=['my_func']  # Uses qh built-in
+    async_funcs=["my_func"],  # Uses qh built-in
 )
 
 # Production (au with filesystem)
@@ -7237,10 +7376,8 @@ from qh.au_integration import use_au_thread_backend
 
 app = mk_app(
     [my_func],
-    async_funcs=['my_func'],
-    async_config=use_au_thread_backend(
-        storage_path='/var/app/tasks'
-    )
+    async_funcs=["my_func"],
+    async_config=use_au_thread_backend(storage_path="/var/app/tasks"),
 )
 
 # Scale (au with Redis)
@@ -7248,10 +7385,8 @@ from qh.au_integration import use_au_redis_backend
 
 app = mk_app(
     [my_func],
-    async_funcs=['my_func'],
-    async_config=use_au_redis_backend(
-        redis_url='redis://cluster:6379'
-    )
+    async_funcs=["my_func"],
+    async_config=use_au_redis_backend(redis_url="redis://cluster:6379"),
 )
 ```
 
@@ -7261,11 +7396,11 @@ app = mk_app(
 # CPU-bound with processes, I/O-bound with threads
 app = mk_app(
     [cpu_func, io_func],
-    async_funcs=['cpu_func', 'io_func'],
+    async_funcs=["cpu_func", "io_func"],
     async_config={
-        'cpu_func': use_au_process_backend(),
-        'io_func': use_au_thread_backend(),
-    }
+        "cpu_func": use_au_process_backend(),
+        "io_func": use_au_thread_backend(),
+    },
 )
 ```
 
@@ -7277,15 +7412,12 @@ from qh.au_integration import use_au_backend
 
 app = mk_app(
     [flaky_func],
-    async_funcs=['flaky_func'],
+    async_funcs=["flaky_func"],
     async_config=use_au_backend(
-        backend=ThreadBackend(
-            store=store,
-            middleware=[LoggingMiddleware()]
-        ),
+        backend=ThreadBackend(store=store, middleware=[LoggingMiddleware()]),
         store=store,
         # TODO: retry policy support in qh
-    )
+    ),
 )
 ```
 
@@ -7367,22 +7499,25 @@ For more control, use the `test_app` context manager:
 from qh import mk_app
 from qh.testing import test_app
 
+
 def add(x: int, y: int) -> int:
     return x + y
 
+
 def subtract(x: int, y: int) -> int:
     return x - y
+
 
 app = mk_app([add, subtract])
 
 with test_app(app) as client:
     # Test add
-    response = client.post('/add', json={'x': 10, 'y': 3})
+    response = client.post("/add", json={"x": 10, "y": 3})
     assert response.status_code == 200
     assert response.json() == 13
 
     # Test subtract
-    response = client.post('/subtract', json={'x': 10, 'y': 3})
+    response = client.post("/subtract", json={"x": 10, "y": 3})
     assert response.json() == 7
 ```
 
@@ -7393,9 +7528,11 @@ import pytest
 from qh import mk_app
 from qh.testing import test_app
 
+
 @pytest.fixture
 def app():
     """Create test app."""
+
     def add(x: int, y: int) -> int:
         return x + y
 
@@ -7404,16 +7541,18 @@ def app():
 
     return mk_app([add, multiply])
 
+
 def test_add(app):
     """Test add function."""
     with test_app(app) as client:
-        response = client.post('/add', json={'x': 3, 'y': 5})
+        response = client.post("/add", json={"x": 3, "y": 5})
         assert response.json() == 8
+
 
 def test_multiply(app):
     """Test multiply function."""
     with test_app(app) as client:
-        response = client.post('/multiply', json={'x': 4, 'y': 5})
+        response = client.post("/multiply", json={"x": 4, "y": 5})
         assert response.json() == 20
 ```
 
@@ -7426,14 +7565,16 @@ from qh import mk_app
 from qh.testing import serve_app
 import requests
 
+
 def hello(name: str) -> str:
     return f"Hello, {name}!"
+
 
 app = mk_app([hello])
 
 with serve_app(app, port=8001) as url:
     # Server is running at http://127.0.0.1:8001
-    response = requests.post(f'{url}/hello', json={'name': 'World'})
+    response = requests.post(f"{url}/hello", json={"name": "World"})
     assert response.json() == "Hello, World!"
 
 # Server automatically stops after the context
@@ -7446,13 +7587,16 @@ from qh import mk_app
 from qh.testing import serve_app
 import requests
 
+
 # Service 1
 def service1_hello(name: str) -> str:
     return f"Service 1: Hello, {name}!"
 
+
 # Service 2
 def service2_hello(name: str) -> str:
     return f"Service 2: Hello, {name}!"
+
 
 app1 = mk_app([service1_hello])
 app2 = mk_app([service2_hello])
@@ -7461,8 +7605,8 @@ app2 = mk_app([service2_hello])
 with serve_app(app1, port=8001) as url1:
     with serve_app(app2, port=8002) as url2:
         # Both servers running simultaneously
-        r1 = requests.post(f'{url1}/service1_hello', json={'name': 'Alice'})
-        r2 = requests.post(f'{url2}/service2_hello', json={'name': 'Bob'})
+        r1 = requests.post(f"{url1}/service1_hello", json={"name": "Alice"})
+        r2 = requests.post(f"{url2}/service2_hello", json={"name": "Bob"})
 
         assert r1.json() == "Service 1: Hello, Alice!"
         assert r2.json() == "Service 2: Hello, Bob!"
@@ -7478,20 +7622,23 @@ The most flexible testing utility:
 from qh import mk_app
 from qh.testing import AppRunner
 
+
 def add(x: int, y: int) -> int:
     return x + y
+
 
 app = mk_app([add])
 
 # Use as context manager
 with AppRunner(app) as client:
-    response = client.post('/add', json={'x': 3, 'y': 5})
+    response = client.post("/add", json={"x": 3, "y": 5})
     assert response.json() == 8
 
 # Or with real server
 with AppRunner(app, use_server=True, port=8000) as url:
     import requests
-    response = requests.post(f'{url}/add', json={'x': 3, 'y': 5})
+
+    response = requests.post(f"{url}/add", json={"x": 3, "y": 5})
     assert response.json() == 8
 ```
 
@@ -7501,7 +7648,7 @@ with AppRunner(app, use_server=True, port=8000) as url:
 from qh.testing import AppRunner
 
 # Custom host and port
-with AppRunner(app, use_server=True, host='0.0.0.0', port=9000) as url:
+with AppRunner(app, use_server=True, host="0.0.0.0", port=9000) as url:
     # Server at http://0.0.0.0:9000
     pass
 
@@ -7518,9 +7665,11 @@ Test that functions work identically through HTTP:
 ```python
 from qh import mk_app, mk_client_from_app
 
+
 def original_function(x: int, y: int) -> int:
     """Original Python function."""
     return x * y + x
+
 
 # Call directly
 direct_result = original_function(3, 5)
@@ -7539,6 +7688,7 @@ assert direct_result == http_result  # Both are 18
 ```python
 from qh import mk_app, mk_client_from_app, register_json_type
 
+
 @register_json_type
 class Point:
     def __init__(self, x: float, y: float):
@@ -7546,24 +7696,26 @@ class Point:
         self.y = y
 
     def to_dict(self):
-        return {'x': self.x, 'y': self.y}
+        return {"x": self.x, "y": self.y}
 
     @classmethod
     def from_dict(cls, data):
-        return cls(data['x'], data['y'])
+        return cls(data["x"], data["y"])
 
     def distance_from_origin(self):
-        return (self.x ** 2 + self.y ** 2) ** 0.5
+        return (self.x**2 + self.y**2) ** 0.5
+
 
 def create_point(x: float, y: float) -> Point:
     return Point(x, y)
+
 
 # Test round-trip
 app = mk_app([create_point])
 client = mk_client_from_app(app)
 
 result = client.create_point(x=3.0, y=4.0)
-assert result == {'x': 3.0, 'y': 4.0}
+assert result == {"x": 3.0, "y": 4.0}
 ```
 
 ## Best Practices
@@ -7575,9 +7727,11 @@ import pytest
 from qh import mk_app
 from qh.testing import test_app
 
+
 @pytest.fixture
 def math_app():
     """Reusable math API."""
+
     def add(x: int, y: int) -> int:
         return x + y
 
@@ -7586,11 +7740,12 @@ def math_app():
 
     return mk_app([add, multiply])
 
+
 def test_operations(math_app):
     """Test multiple operations."""
     with test_app(math_app) as client:
-        assert client.post('/add', json={'x': 2, 'y': 3}).json() == 5
-        assert client.post('/multiply', json={'x': 2, 'y': 3}).json() == 6
+        assert client.post("/add", json={"x": 2, "y": 3}).json() == 5
+        assert client.post("/multiply", json={"x": 2, "y": 3}).json() == 6
 ```
 
 ### 2. Test Error Cases
@@ -7601,18 +7756,19 @@ def divide(x: float, y: float) -> float:
         raise ValueError("Cannot divide by zero")
     return x / y
 
+
 app = mk_app([divide])
 
 with test_app(app) as client:
     # Test normal case
-    response = client.post('/divide', json={'x': 10.0, 'y': 2.0})
+    response = client.post("/divide", json={"x": 10.0, "y": 2.0})
     assert response.status_code == 200
     assert response.json() == 5.0
 
     # Test error case
-    response = client.post('/divide', json={'x': 10.0, 'y': 0.0})
+    response = client.post("/divide", json={"x": 10.0, "y": 0.0})
     assert response.status_code == 500
-    assert "Cannot divide by zero" in response.json()['detail']
+    assert "Cannot divide by zero" in response.json()["detail"]
 ```
 
 ### 3. Test with Different HTTP Methods
@@ -7620,35 +7776,34 @@ with test_app(app) as client:
 ```python
 from qh import mk_app
 
-def get_item(item_id: str) -> dict:
-    return {'item_id': item_id, 'name': f'Item {item_id}'}
 
-app = mk_app({
-    get_item: {'path': '/items/{item_id}', 'methods': ['GET']}
-})
+def get_item(item_id: str) -> dict:
+    return {"item_id": item_id, "name": f"Item {item_id}"}
+
+
+app = mk_app({get_item: {"path": "/items/{item_id}", "methods": ["GET"]}})
 
 with test_app(app) as client:
     # Test GET request
-    response = client.get('/items/123')
-    assert response.json()['item_id'] == '123'
+    response = client.get("/items/123")
+    assert response.json()["item_id"] == "123"
 ```
 
 ### 4. Test with Query Parameters
 
 ```python
 def list_items(limit: int = 10, offset: int = 0) -> list:
-    return [{'id': i} for i in range(offset, offset + limit)]
+    return [{"id": i} for i in range(offset, offset + limit)]
 
-app = mk_app({
-    list_items: {'path': '/items', 'methods': ['GET']}
-})
+
+app = mk_app({list_items: {"path": "/items", "methods": ["GET"]}})
 
 with test_app(app) as client:
     # Test with query parameters
-    response = client.get('/items?limit=5&offset=10')
+    response = client.get("/items?limit=5&offset=10")
     items = response.json()
     assert len(items) == 5
-    assert items[0]['id'] == 10
+    assert items[0]["id"] == 10
 ```
 
 ### 5. Parametrized Testing
@@ -7656,12 +7811,16 @@ with test_app(app) as client:
 ```python
 import pytest
 
-@pytest.mark.parametrize("x,y,expected", [
-    (2, 3, 5),
-    (0, 0, 0),
-    (-1, 1, 0),
-    (10, -5, 5),
-])
+
+@pytest.mark.parametrize(
+    "x,y,expected",
+    [
+        (2, 3, 5),
+        (0, 0, 0),
+        (-1, 1, 0),
+        (10, -5, 5),
+    ],
+)
 def test_add_parametrized(x, y, expected):
     """Test add with multiple inputs."""
     from qh.testing import quick_test
@@ -7679,21 +7838,24 @@ def test_add_parametrized(x, y, expected):
 from qh import mk_app
 from qh.testing import test_app
 
+
 def get_user(user_id: str) -> dict:
-    return {'user_id': user_id}
+    return {"user_id": user_id}
+
 
 def list_users(limit: int = 10) -> list:
-    return [{'user_id': str(i)} for i in range(limit)]
+    return [{"user_id": str(i)} for i in range(limit)]
+
 
 app = mk_app([get_user, list_users], use_conventions=True)
 
 with test_app(app) as client:
     # Test GET /users/{user_id}
-    response = client.get('/users/123')
-    assert response.json()['user_id'] == '123'
+    response = client.get("/users/123")
+    assert response.json()["user_id"] == "123"
 
     # Test GET /users?limit=5
-    response = client.get('/users?limit=5')
+    response = client.get("/users?limit=5")
     assert len(response.json()) == 5
 ```
 
@@ -7722,10 +7884,12 @@ from qh import mk_app
 from qh.testing import serve_app
 import requests
 
+
 def heavy_computation(n: int) -> int:
     """Simulate heavy computation."""
     time.sleep(0.1)
     return sum(range(n))
+
 
 app = mk_app([heavy_computation])
 
@@ -7734,9 +7898,10 @@ with serve_app(app, port=8000) as url:
 
     # Make 10 concurrent requests
     import concurrent.futures
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
         futures = [
-            executor.submit(requests.post, f'{url}/heavy_computation', json={'n': 1000})
+            executor.submit(requests.post, f"{url}/heavy_computation", json={"n": 1000})
             for _ in range(10)
         ]
         results = [f.result() for f in futures]
@@ -7844,7 +8009,9 @@ Create a new Python file for your FastAPI application, for example, `main.py`, a
 
 ```python
 from fastapi import FastAPI, HTTPException
-from yourmodule import StoreAccess  # Ensure this points to where your StoreAccess class is defined.
+from yourmodule import (
+    StoreAccess,
+)  # Ensure this points to where your StoreAccess class is defined.
 
 app = FastAPI()
 ```
@@ -7878,7 +8045,9 @@ async def read_key(uri: str, key: str):
 
 ```python
 @app.post("/write/{uri}")
-async def write_key(uri: str, key: str, value: str):  # Adjust value type based on your use case
+async def write_key(
+    uri: str, key: str, value: str
+):  # Adjust value type based on your use case
     store = StoreAccess.from_uri(uri)
     store.write(key, value)
     return {"message": "Value written successfully"}
@@ -7941,7 +8110,8 @@ def routes_of_app(app):
     for route in app._function_builders:
         yield route._function._name, route._function._func
 
-# example: 
+
+# example:
 # dict(routes_of_app(app))
 ```
 
@@ -7953,6 +8123,7 @@ For example:
 ```python
 registered_routes = {}
 
+
 def register_route(route, methods):
     def decorator(func):
         # Register the function in your own registry.
@@ -7961,6 +8132,7 @@ def register_route(route, methods):
             "handler": func,
         }
         return func
+
     return decorator
 ```
 
@@ -7971,10 +8143,10 @@ import azure.functions as af
 
 app = FunctionApp(http_auth_level=af.AuthLevel.ANONYMOUS)
 
+
 @app.route(route="foo", methods=["GET"])
 @register_route("foo", ["GET"])
-def foo(req: af.HttpRequest) -> af.HttpResponse:
-    ...
+def foo(req: af.HttpRequest) -> af.HttpResponse: ...
 ```
 
 or to pack both decorators in one:
@@ -7985,6 +8157,7 @@ from azure.functions import FunctionApp
 
 # Custom registry to keep track of routes and their handlers.
 registered_routes = {}
+
 
 def add_route(app: FunctionApp, route: str, methods: list, **kwargs):
     """
@@ -8000,6 +8173,7 @@ def add_route(app: FunctionApp, route: str, methods: list, **kwargs):
     Returns:
         A decorator that registers the function with both the custom registry and the app.
     """
+
     def decorator(func_handler):
         # Add the route to the custom registry.
         registered_routes[route] = {
@@ -8008,16 +8182,15 @@ def add_route(app: FunctionApp, route: str, methods: list, **kwargs):
         }
         # Register the route using the standard app.route decorator.
         return app.route(route=route, methods=methods, **kwargs)(func_handler)
+
     return decorator
 ```
 
 which could then be used like this:
 
 ```python
-
 @add_route(app, route="foo", methods=["GET"])
-def foo(req: func.HttpRequest) -> func.HttpResponse:
-    ...
+def foo(req: func.HttpRequest) -> func.HttpResponse: ...
 ```
 ```
 
@@ -8080,26 +8253,29 @@ Adopt the wip_qh refactoring pattern with a clear configuration hierarchy:
 ```python
 # Global defaults
 DEFAULT_CONFIG = {
-    'methods': ['POST'],
-    'path_template': '/{func_name}',
-    'input_trans': smart_json_ingress,  # Auto-detect types
-    'output_trans': smart_json_egress,  # Auto-serialize
-    'error_handler': standard_error_handler,
-    'tags': None,
-    'summary': lambda f: f.__doc__.split('\n')[0] if f.__doc__ else None,
+    "methods": ["POST"],
+    "path_template": "/{func_name}",
+    "input_trans": smart_json_ingress,  # Auto-detect types
+    "output_trans": smart_json_egress,  # Auto-serialize
+    "error_handler": standard_error_handler,
+    "tags": None,
+    "summary": lambda f: f.__doc__.split("\n")[0] if f.__doc__ else None,
 }
 
 # Per-function config overrides
-RouteConfig = TypedDict('RouteConfig', {
-    'path': str,
-    'methods': List[str],
-    'input_trans': Callable,
-    'output_trans': Callable,
-    'defaults': Dict[str, Any],
-    'summary': str,
-    'tags': List[str],
-    'response_model': Type,
-})
+RouteConfig = TypedDict(
+    "RouteConfig",
+    {
+        "path": str,
+        "methods": List[str],
+        "input_trans": Callable,
+        "output_trans": Callable,
+        "defaults": Dict[str, Any],
+        "summary": str,
+        "tags": List[str],
+        "response_model": Type,
+    },
+)
 ```
 
 ### 1.3 Smart Type Inference
@@ -8113,11 +8289,12 @@ from typing import Annotated
 import numpy as np
 from pathlib import Path
 
+
 def process_image(
     image: Annotated[np.ndarray, "image/jpeg"],  # Auto-detect from annotation
-    threshold: float = 0.5
-) -> dict[str, Any]:
-    ...
+    threshold: float = 0.5,
+) -> dict[str, Any]: ...
+
 
 # qh auto-generates:
 # - Input transformer: base64 → np.ndarray
@@ -8142,14 +8319,18 @@ Learn from function signatures to generate RESTful paths:
 def get_user(user_id: str) -> User:
     """Automatically becomes GET /users/{user_id}"""
 
+
 def list_users(limit: int = 100) -> List[User]:
     """Automatically becomes GET /users?limit=100"""
+
 
 def create_user(user: User) -> User:
     """Automatically becomes POST /users"""
 
+
 def update_user(user_id: str, user: User) -> User:
     """Automatically becomes PUT /users/{user_id}"""
+
 
 def delete_user(user_id: str) -> None:
     """Automatically becomes DELETE /users/{user_id}"""
@@ -8172,11 +8353,11 @@ async def endpoint(request: Request):
     params.update(request.path_params)
 
     # 2. Query parameters (for GET)
-    if request.method == 'GET':
+    if request.method == "GET":
         params.update(request.query_params)
 
     # 3. JSON body (for POST/PUT)
-    if request.method in ['POST', 'PUT', 'PATCH']:
+    if request.method in ["POST", "PUT", "PATCH"]:
         params.update(await request.json())
 
     # 4. Form data (multipart)
@@ -8198,19 +8379,21 @@ from dol import Store
 # Expose a store factory
 app = mk_store_app(
     store_factory=lambda uri: Store(uri),
-    methods=['list', 'read', 'write', 'delete'],  # or '__iter__', '__getitem__', etc.
+    methods=["list", "read", "write", "delete"],  # or '__iter__', '__getitem__', etc.
     auth=require_token,
 )
+
 
 # Expose an object's methods
 class DataService:
     def get_data(self, key: str) -> bytes: ...
     def put_data(self, key: str, data: bytes): ...
 
+
 app = mk_object_app(
     obj_factory=lambda user_id: DataService(user_id),
-    methods=['get_data', 'put_data'],
-    base_path='/users/{user_id}/data',
+    methods=["get_data", "put_data"],
+    base_path="/users/{user_id}/data",
 )
 ```
 
@@ -8251,7 +8434,7 @@ Generate client-side Python functions from OpenAPI:
 from qh.client import mk_client_from_openapi
 
 # From URL
-client = mk_client_from_openapi('http://api.example.com/openapi.json')
+client = mk_client_from_openapi("http://api.example.com/openapi.json")
 
 # client.foo(x=3) → makes HTTP request → returns result
 # Signature matches original function!
@@ -8272,7 +8455,7 @@ from qh import export_js_client
 
 js_code = export_js_client(
     app,
-    module_name='myApi',
+    module_name="myApi",
     include_types=True,  # TypeScript definitions
 )
 ```
@@ -8296,7 +8479,7 @@ client = TestClient(app)
 assert client.foo(x=3) == 5
 
 # Or make actual HTTP requests
-response = client.post('/foo', json={'x': 3})
+response = client.post("/foo", json={"x": 3})
 assert response.json() == 5
 
 # Test OpenAPI round-tripping
@@ -8416,8 +8599,10 @@ Received: POST /foo with JSON body {}
 # This should be all you need for simple cases
 from qh import mk_app
 
+
 def add(x: int, y: int) -> int:
     return x + y
+
 
 app = mk_app([add])
 # ✓ POST /add endpoint
@@ -8431,15 +8616,17 @@ app = mk_app([add])
 
 ```python
 # But you can customize everything when needed
-app = mk_app({
-    add: {
-        'path': '/calculator/add',
-        'methods': ['POST', 'GET'],
-        'input_trans': custom_transformer,
-        'rate_limit': '100/hour',
-        'auth': require_api_key,
+app = mk_app(
+    {
+        add: {
+            "path": "/calculator/add",
+            "methods": ["POST", "GET"],
+            "input_trans": custom_transformer,
+            "rate_limit": "100/hour",
+            "auth": require_api_key,
+        }
     }
-})
+)
 ```
 
 ### 6.3 Stay Close to FastAPI
@@ -8449,12 +8636,11 @@ app = mk_app({
 from fastapi import Depends, Header
 from qh import mk_app
 
+
 def get_user(
-    user_id: str,
-    token: str = Header(...),
-    db: Database = Depends(get_db)
-) -> User:
-    ...
+    user_id: str, token: str = Header(...), db: Database = Depends(get_db)
+) -> User: ...
+
 
 app = mk_app([get_user])  # FastAPI's Depends/Header just work
 ```
@@ -8493,9 +8679,11 @@ Provide clear examples:
 from py2http import mk_app
 from py2http.decorators import mk_flat, handle_json_req
 
+
 @mk_flat
 class Service:
     def method(self, x: int): ...
+
 
 app = mk_app([Service.method])
 
@@ -8503,10 +8691,7 @@ app = mk_app([Service.method])
 from qh import mk_app, mk_object_app
 
 service = Service()
-app = mk_object_app(
-    obj=service,
-    methods=['method']
-)
+app = mk_object_app(obj=service, methods=["method"])
 # Or even simpler:
 app = mk_app([service.method])
 ```
@@ -8529,11 +8714,14 @@ app = mk_app([service.method])
 ```python
 from qh import mk_app
 
+
 def greet(name: str = "World") -> str:
     return f"Hello, {name}!"
 
+
 def add(x: int, y: int) -> int:
     return x + y
+
 
 app = mk_app([greet, add])
 ```
@@ -8542,6 +8730,7 @@ app = mk_app([greet, add])
 ```python
 import numpy as np
 from qh import mk_app, register_type
+
 
 @register_type(np.ndarray)
 class NumpyArrayType:
@@ -8553,8 +8742,10 @@ class NumpyArrayType:
     def deserialize(data: list) -> np.ndarray:
         return np.array(data)
 
+
 def process(data: np.ndarray) -> np.ndarray:
     return data * 2
+
 
 app = mk_app([process])
 ```
@@ -8567,7 +8758,7 @@ from dol import LocalStore
 app = mk_store_app(
     store_factory=lambda uri: LocalStore(uri),
     auth=validate_token,
-    base_path='/stores/{uri}',
+    base_path="/stores/{uri}",
 )
 
 # Automatically creates:
@@ -8582,20 +8773,22 @@ app = mk_store_app(
 # Server side
 from qh import mk_app, export_openapi
 
+
 def process_data(data: dict, threshold: float = 0.5) -> dict:
     """Process data with threshold."""
-    return {'result': data, 'threshold': threshold}
+    return {"result": data, "threshold": threshold}
+
 
 app = mk_app([process_data])
-export_openapi(app, 'openapi.json')
+export_openapi(app, "openapi.json")
 
 # Client side (different machine/process)
 from qh.client import mk_client_from_openapi
 
-client = mk_client_from_openapi('http://api.example.com/openapi.json')
+client = mk_client_from_openapi("http://api.example.com/openapi.json")
 
 # Use exactly like the original function!
-result = client.process_data({'x': 1}, threshold=0.7)
+result = client.process_data({"x": 1}, threshold=0.7)
 ```
 
 ---
@@ -8704,15 +8897,15 @@ from qh import mk_app, service_running
 
 app = mk_app([add, multiply])
 with service_running(app=app, port=8001) as info:
-    response = requests.post(f'{info.url}/add', json={'x': 3, 'y': 5})
+    response = requests.post(f"{info.url}/add", json={"x": 3, "y": 5})
     assert response.json() == 8
 ```
 
 ### Check existing service (won't tear down)
 ```python
-with service_running(url='https://api.github.com') as info:
+with service_running(url="https://api.github.com") as info:
     assert info.was_already_running
-    response = requests.get(f'{info.url}/users/octocat')
+    response = requests.get(f"{info.url}/users/octocat")
 ```
 
 ### Custom launcher
@@ -8720,6 +8913,7 @@ with service_running(url='https://api.github.com') as info:
 def my_launcher():
     # Custom service startup
     ...
+
 
 with service_running(launcher=my_launcher, port=8002) as info:
     # Test your service
@@ -8931,13 +9125,15 @@ from qh.conventions import (
 
 
 def mk_app(
-    funcs: Union[Callable, List[Callable], Dict[Callable, Union[Dict[str, Any], RouteConfig]]],
+    funcs: Union[
+        Callable, List[Callable], Dict[Callable, Union[Dict[str, Any], RouteConfig]]
+    ],
     *,
     app: Optional[FastAPI] = None,
     config: Optional[Union[Dict[str, Any], AppConfig]] = None,
     use_conventions: bool = False,
     async_funcs: Optional[List[Union[str, Callable]]] = None,
-    async_config: Optional[Union[Dict[str, Any], 'TaskConfig']] = None,
+    async_config: Optional[Union[Dict[str, Any], "TaskConfig"]] = None,
     **kwargs,
 ) -> FastAPI:
     """
@@ -9051,7 +9247,7 @@ def mk_app(
                 else:
                     # It's a dict, convert to RouteConfig
                     route_dict = route_config or {}
-                    route_dict['async_config'] = task_config
+                    route_dict["async_config"] = task_config
                     func_configs[func] = route_dict
 
     # Apply conventions if requested
@@ -9070,7 +9266,7 @@ def mk_app(
                 if isinstance(explicit_config, RouteConfig):
                     explicit_dict = {
                         k: getattr(explicit_config, k)
-                        for k in ['path', 'methods', 'summary', 'tags']
+                        for k in ["path", "methods", "summary", "tags"]
                         if getattr(explicit_config, k, None) is not None
                     }
                 else:
@@ -9085,10 +9281,9 @@ def mk_app(
     elif isinstance(config, AppConfig):
         app_config = config
     elif isinstance(config, dict):
-        app_config = AppConfig(**{
-            k: v for k, v in config.items()
-            if k in AppConfig.__dataclass_fields__
-        })
+        app_config = AppConfig(
+            **{k: v for k, v in config.items() if k in AppConfig.__dataclass_fields__}
+        )
     else:
         raise TypeError(f"Invalid config type: {type(config)}")
 
@@ -9114,24 +9309,24 @@ def mk_app(
 
         # Prepare route kwargs
         route_kwargs = {
-            'path': full_path,
-            'endpoint': endpoint,
-            'methods': resolved_config.methods,
-            'name': func.__name__,
+            "path": full_path,
+            "endpoint": endpoint,
+            "methods": resolved_config.methods,
+            "name": func.__name__,
         }
 
         # Add optional metadata
         if resolved_config.summary:
-            route_kwargs['summary'] = resolved_config.summary
+            route_kwargs["summary"] = resolved_config.summary
         if resolved_config.description:
-            route_kwargs['description'] = resolved_config.description
+            route_kwargs["description"] = resolved_config.description
         if resolved_config.tags:
-            route_kwargs['tags'] = resolved_config.tags
+            route_kwargs["tags"] = resolved_config.tags
         if resolved_config.response_model:
-            route_kwargs['response_model'] = resolved_config.response_model
+            route_kwargs["response_model"] = resolved_config.response_model
 
-        route_kwargs['include_in_schema'] = resolved_config.include_in_schema
-        route_kwargs['deprecated'] = resolved_config.deprecated
+        route_kwargs["include_in_schema"] = resolved_config.include_in_schema
+        route_kwargs["deprecated"] = resolved_config.deprecated
 
         # Add route to app
         app.add_api_route(**route_kwargs)
@@ -9153,11 +9348,11 @@ def mk_app(
                 if isinstance(route_config, RouteConfig):
                     task_config = route_config.async_config
                 elif isinstance(route_config, dict):
-                    task_config = route_config.get('async_config')
+                    task_config = route_config.get("async_config")
                 else:
                     task_config = None
 
-                if task_config and getattr(task_config, 'create_task_endpoints', True):
+                if task_config and getattr(task_config, "create_task_endpoints", True):
                     add_task_endpoints(app, func.__name__)
 
     return app
@@ -9176,16 +9371,16 @@ def inspect_routes(app: FastAPI) -> List[Dict[str, Any]]:
     routes = []
 
     for route in app.routes:
-        if hasattr(route, 'methods'):
+        if hasattr(route, "methods"):
             route_info = {
-                'path': route.path,
-                'methods': list(route.methods),
-                'name': route.name,
-                'endpoint': route.endpoint,
+                "path": route.path,
+                "methods": list(route.methods),
+                "name": route.name,
+                "endpoint": route.endpoint,
             }
             # Include original function if available (for OpenAPI/client generation)
-            if hasattr(route.endpoint, '_qh_original_func'):
-                route_info['function'] = route.endpoint._qh_original_func
+            if hasattr(route.endpoint, "_qh_original_func"):
+                route_info["function"] = route.endpoint._qh_original_func
             routes.append(route_info)
 
     return routes
@@ -9205,8 +9400,8 @@ def print_routes(app: FastAPI) -> None:
         return
 
     # Find max widths for formatting
-    max_methods = max(len(', '.join(r['methods'])) for r in routes)
-    max_path = max(len(r['path']) for r in routes)
+    max_methods = max(len(", ".join(r["methods"])) for r in routes)
+    max_path = max(len(r["path"]) for r in routes)
 
     # Print header
     print(f"{'METHODS':<{max_methods}}  {'PATH':<{max_path}}  ENDPOINT")
@@ -9214,13 +9409,13 @@ def print_routes(app: FastAPI) -> None:
 
     # Print routes
     for route in routes:
-        methods = ', '.join(sorted(route['methods']))
-        path = route['path']
-        name = route['name']
+        methods = ", ".join(sorted(route["methods"]))
+        path = route["path"]
+        name = route["name"]
 
         # Try to get endpoint signature
-        endpoint = route['endpoint']
-        if hasattr(endpoint, '__wrapped__'):
+        endpoint = route["endpoint"]
+        if hasattr(endpoint, "__wrapped__"):
             endpoint = endpoint.__wrapped__
 
         print(f"{methods:<{max_methods}}  {path:<{max_path}}  {name}")
@@ -9446,6 +9641,7 @@ from enum import Enum
 
 class TaskStatus(str, Enum):
     """Standard task status values."""
+
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -9456,6 +9652,7 @@ class TaskStatus(str, Enum):
 @dataclass
 class TaskInfo:
     """Information about a task's state."""
+
     task_id: str
     status: TaskStatus
     created_at: float
@@ -9469,12 +9666,10 @@ class TaskInfo:
         """Convert to dictionary for JSON serialization."""
         data = asdict(self)
         # Convert status enum to string
-        data['status'] = self.status.value
+        data["status"] = self.status.value
         # Add computed fields
         if self.started_at:
-            data['duration'] = (
-                (self.completed_at or time.time()) - self.started_at
-            )
+            data["duration"] = (self.completed_at or time.time()) - self.started_at
         return data
 
 
@@ -9694,19 +9889,19 @@ class TaskConfig:
 
     # How to determine if a request should be async
     # Options: 'query' (check ?async=true), 'header' (check X-Async: true), 'always'
-    async_mode: str = 'query'
+    async_mode: str = "query"
 
     # Query parameter name for async mode
-    async_param: str = 'async'
+    async_param: str = "async"
 
     # Header name for async mode
-    async_header: str = 'X-Async'
+    async_header: str = "X-Async"
 
     # Whether to create task management endpoints (GET /tasks/{id}, etc.)
     create_task_endpoints: bool = True
 
     # Default executor type if not specified: 'thread' or 'process'
-    default_executor: str = 'thread'
+    default_executor: str = "thread"
 
     def get_store(self) -> TaskStore:
         """Get or create the task store."""
@@ -9717,7 +9912,7 @@ class TaskConfig:
     def get_executor(self) -> TaskExecutor:
         """Get or create the task executor."""
         if self.executor is None:
-            if self.default_executor == 'process':
+            if self.default_executor == "process":
                 self.executor = ProcessPoolTaskExecutor()
             else:
                 self.executor = ThreadPoolTaskExecutor()
@@ -9880,7 +10075,9 @@ class TaskManager:
 _task_managers: Dict[str, TaskManager] = {}
 
 
-def get_task_manager(func_name: str, config: Optional[TaskConfig] = None) -> TaskManager:
+def get_task_manager(
+    func_name: str, config: Optional[TaskConfig] = None
+) -> TaskManager:
     """
     Get or create a task manager for a function.
 
@@ -9910,18 +10107,18 @@ def should_run_async(
     Returns:
         True if request should be async
     """
-    if config.async_mode == 'always':
+    if config.async_mode == "always":
         return True
 
-    if config.async_mode == 'query':
+    if config.async_mode == "query":
         # Check query parameter
-        value = request.query_params.get(config.async_param, '').lower()
-        return value in ('true', '1', 'yes')
+        value = request.query_params.get(config.async_param, "").lower()
+        return value in ("true", "1", "yes")
 
-    if config.async_mode == 'header':
+    if config.async_mode == "header":
         # Check header
-        value = request.headers.get(config.async_header, '').lower()
-        return value in ('true', '1', 'yes')
+        value = request.headers.get(config.async_header, "").lower()
+        return value in ("true", "1", "yes")
 
     return False
 ```
@@ -9965,6 +10162,7 @@ try:
         get_global_config,
     )
     from au.base import ComputationStore, ComputationBackend
+
     HAS_AU = True
 except ImportError:
     HAS_AU = False
@@ -9979,12 +10177,12 @@ class AuTaskStore(TaskStore):
     Maps between qh's TaskInfo and au's computation results.
     """
 
-    def __init__(self, au_store: 'ComputationStore'):
+    def __init__(self, au_store: "ComputationStore"):
         if not HAS_AU:
             raise ImportError("au is required. Install with: pip install au")
         self.au_store = au_store
 
-    def _au_status_to_qh_status(self, au_status: 'ComputationStatus') -> TaskStatus:
+    def _au_status_to_qh_status(self, au_status: "ComputationStatus") -> TaskStatus:
         """Convert au status to qh status."""
         mapping = {
             ComputationStatus.PENDING: TaskStatus.PENDING,
@@ -9997,6 +10195,7 @@ class AuTaskStore(TaskStore):
     def create_task(self, task_id: str, func_name: str) -> TaskInfo:
         """Create a new task record."""
         import time
+
         task_info = TaskInfo(
             task_id=task_id,
             status=TaskStatus.PENDING,
@@ -10016,6 +10215,7 @@ class AuTaskStore(TaskStore):
 
             # Convert to qh TaskInfo
             import time
+
             task_info = TaskInfo(
                 task_id=task_id,
                 status=self._au_status_to_qh_status(au_status),
@@ -10075,8 +10275,8 @@ class AuTaskExecutor(TaskExecutor):
 
     def __init__(
         self,
-        au_backend: 'ComputationBackend',
-        au_store: 'ComputationStore',
+        au_backend: "ComputationBackend",
+        au_store: "ComputationStore",
     ):
         if not HAS_AU:
             raise ImportError("au is required. Install with: pip install au")
@@ -10103,14 +10303,14 @@ class AuTaskExecutor(TaskExecutor):
     def shutdown(self, wait: bool = True) -> None:
         """Shutdown the executor."""
         # au backends handle their own lifecycle
-        if hasattr(self.au_backend, 'shutdown'):
+        if hasattr(self.au_backend, "shutdown"):
             self.au_backend.shutdown(wait=wait)
 
 
 def use_au_backend(
-    backend: Optional['ComputationBackend'] = None,
-    store: Optional['ComputationStore'] = None,
-    **au_config_kwargs
+    backend: Optional["ComputationBackend"] = None,
+    store: Optional["ComputationStore"] = None,
+    **au_config_kwargs,
 ) -> TaskConfig:
     """
     Create a qh TaskConfig that uses au backend and storage.
@@ -10169,10 +10369,12 @@ def use_au_backend(
     # Get backend and store (use au's defaults if not provided)
     if backend is None:
         from au.api import _get_default_backend
+
         backend = _get_default_backend()
 
     if store is None:
         from au.api import _get_default_store
+
         store = _get_default_store()
 
     # Create adapters
@@ -10180,17 +10382,14 @@ def use_au_backend(
     task_executor = AuTaskExecutor(backend, store)
 
     # Return qh TaskConfig using au backend
-    return TaskConfig(
-        store=task_store,
-        executor=task_executor,
-        **au_config_kwargs
-    )
+    return TaskConfig(store=task_store, executor=task_executor, **au_config_kwargs)
 
 
 # Convenience functions for common au backends
 
+
 def use_au_thread_backend(
-    storage_path: str = '/tmp/qh_au_tasks',
+    storage_path: str = "/tmp/qh_au_tasks",
     ttl_seconds: int = 3600,
 ) -> TaskConfig:
     """Use au's ThreadBackend with filesystem storage."""
@@ -10203,7 +10402,7 @@ def use_au_thread_backend(
 
 
 def use_au_process_backend(
-    storage_path: str = '/tmp/qh_au_tasks',
+    storage_path: str = "/tmp/qh_au_tasks",
     ttl_seconds: int = 3600,
 ) -> TaskConfig:
     """Use au's ProcessBackend for CPU-bound tasks."""
@@ -10216,8 +10415,8 @@ def use_au_process_backend(
 
 
 def use_au_redis_backend(
-    redis_url: str = 'redis://localhost:6379',
-    storage_path: str = '/tmp/qh_au_tasks',
+    redis_url: str = "redis://localhost:6379",
+    storage_path: str = "/tmp/qh_au_tasks",
     ttl_seconds: int = 3600,
 ) -> TaskConfig:
     """Use au's Redis/RQ backend for distributed tasks."""
@@ -10227,9 +10426,7 @@ def use_au_redis_backend(
     try:
         from au.backends.rq_backend import RQBackend
     except ImportError:
-        raise ImportError(
-            "Redis backend requires: pip install au[redis]"
-        )
+        raise ImportError("Redis backend requires: pip install au[redis]")
 
     backend = RQBackend(redis_url=redis_url)
     store = FileSystemStore(storage_path, ttl_seconds=ttl_seconds)
@@ -10296,7 +10493,7 @@ def _mk_endpoint(
     output_trans: Callable[[Any], Any] | None,
 ) -> Callable:
     """Create a FastAPI endpoint function for a given callable with its configuration."""
-    
+
     async def endpoint(request: Request):
         # Read JSON payload
         try:
@@ -10316,7 +10513,7 @@ def _mk_endpoint(
         if input_trans:
             data = input_trans(data)
         # Validate required parameters for non-GET requests
-        if request.method != 'GET':
+        if request.method != "GET":
             sig = inspect.signature(func)
             for name, param in sig.parameters.items():
                 if param.default is inspect._empty and name not in data:
@@ -10337,7 +10534,7 @@ def _mk_endpoint(
         if output_trans:
             result = output_trans(result)
         return JSONResponse(content=result)
-    
+
     return endpoint
 
 
@@ -10345,9 +10542,9 @@ def mk_fastapi_app(
     funcs: Iterable | dict,
     *,
     app: FastAPI | None = None,
-    path_prefix: str = '',
+    path_prefix: str = "",
     default_methods: list[str] | None = None,
-    path_template: str = '/{func_name}',
+    path_template: str = "/{func_name}",
 ) -> FastAPI:
     """
     Expose Python callables as FastAPI routes.
@@ -10361,7 +10558,7 @@ def mk_fastapi_app(
     """
     if app is None:
         app = FastAPI()
-    methods_default = default_methods or ['POST']
+    methods_default = default_methods or ["POST"]
     spec_list: list[tuple[Callable, dict[str, Any]]] = []
 
     # Normalize specs
@@ -10374,11 +10571,11 @@ def mk_fastapi_app(
         for item in funcs:
             if callable(item):
                 spec_list.append((item, {}))
-            elif isinstance(item, dict) and 'func' in item:
-                f = item['func']
+            elif isinstance(item, dict) and "func" in item:
+                f = item["func"]
                 if not callable(f):
                     raise ValueError(f"Expected callable in 'func', got {type(f)}")
-                conf = {k: v for k, v in item.items() if k != 'func'}
+                conf = {k: v for k, v in item.items() if k != "func"}
                 spec_list.append((f, conf))
             else:
                 raise ValueError("Invalid function specification")
@@ -10389,29 +10586,29 @@ def mk_fastapi_app(
 
     # Register routes
     for func, conf in spec_list:
-        raw_path = conf.get('path') or path_template.format(func_name=func.__name__)
+        raw_path = conf.get("path") or path_template.format(func_name=func.__name__)
         path = path_prefix + raw_path
-        methods = [m.upper() for m in conf.get('methods', methods_default)]
-        summary = conf.get('summary')
-        tags = conf.get('tags')
-        defaults = conf.get('defaults', {}) or {}
-        input_trans = conf.get('input_trans')
-        output_trans = conf.get('output_trans')
+        methods = [m.upper() for m in conf.get("methods", methods_default)]
+        summary = conf.get("summary")
+        tags = conf.get("tags")
+        defaults = conf.get("defaults", {}) or {}
+        input_trans = conf.get("input_trans")
+        output_trans = conf.get("output_trans")
 
         # Create endpoint using the factory function
         endpoint = _mk_endpoint(func, defaults, input_trans, output_trans)
 
         route_params: dict[str, Any] = {
-            'path': path,
-            'endpoint': endpoint,
-            'methods': methods,
+            "path": path,
+            "endpoint": endpoint,
+            "methods": methods,
         }
         if summary:
-            route_params['summary'] = summary
+            route_params["summary"] = summary
         if tags:
-            route_params['tags'] = tags
+            route_params["tags"] = tags
         if func.__doc__:
-            route_params['description'] = func.__doc__
+            route_params["description"] = func.__doc__
 
         app.add_api_route(**route_params)
 
@@ -10421,7 +10618,7 @@ def mk_fastapi_app(
 def mk_store_dispatcher(
     store_getter: Callable[[str], dict[Any, Any]],
     *,
-    path_prefix: str = '/stores',
+    path_prefix: str = "/stores",
     **config,
 ) -> FastAPI:
     """Create store dispatcher routes using mk_fastapi_app."""
@@ -10437,18 +10634,18 @@ def mk_store_dispatcher(
     def set_value(store_id: str, key: str, value: Any):
         store = store_getter(store_id)
         store[key] = value
-        return {'status': 'ok'}
+        return {"status": "ok"}
 
     def delete_key(store_id: str, key: str):
         store = store_getter(store_id)
         del store[key]
-        return {'status': 'ok'}
+        return {"status": "ok"}
 
     funcs = {
-        list_keys: {'path': '/{store_id}/keys', 'methods': ['GET']},
-        get_value: {'path': '/{store_id}/values/{key}', 'methods': ['GET']},
-        set_value: {'path': '/{store_id}/values/{key}', 'methods': ['PUT']},
-        delete_key: {'path': '/{store_id}/values/{key}', 'methods': ['DELETE']},
+        list_keys: {"path": "/{store_id}/keys", "methods": ["GET"]},
+        get_value: {"path": "/{store_id}/values/{key}", "methods": ["GET"]},
+        set_value: {"path": "/{store_id}/values/{key}", "methods": ["PUT"]},
+        delete_key: {"path": "/{store_id}/values/{key}", "methods": ["DELETE"]},
     }
     return mk_fastapi_app(funcs, path_prefix=path_prefix, **config)
 
@@ -10457,9 +10654,9 @@ _orig_get = _TestClient.get
 
 
 def _patched_get(self, url, params=None, **kwargs):
-    json_body = kwargs.pop('json', None)
+    json_body = kwargs.pop("json", None)
     if json_body is not None:
-        return self.request('GET', url, params=params, json=json_body, **kwargs)
+        return self.request("GET", url, params=params, json=json_body, **kwargs)
     return _orig_get(self, url, params=params, **kwargs)
 
 
@@ -10499,7 +10696,7 @@ class HttpClient:
             base_url: Base URL for the API (e.g., "http://localhost:8000")
             session: Optional requests Session for connection pooling
         """
-        self.base_url = base_url.rstrip('/')
+        self.base_url = base_url.rstrip("/")
         self.session = session or requests.Session()
         self._functions: Dict[str, Callable] = {}
 
@@ -10535,11 +10732,11 @@ class HttpClient:
         """Create a client function that makes HTTP requests."""
 
         # Extract path parameters
-        path_params = set(re.findall(r'\{(\w+)\}', path))
+        path_params = set(re.findall(r"\{(\w+)\}", path))
 
         # Build function signature if we have metadata
         if signature_info:
-            params = signature_info.get('parameters', [])
+            params = signature_info.get("parameters", [])
         else:
             params = []
 
@@ -10552,7 +10749,7 @@ class HttpClient:
             for key, value in kwargs.items():
                 if key in path_params:
                     # Replace in path
-                    actual_path = actual_path.replace(f'{{{key}}}', str(value))
+                    actual_path = actual_path.replace(f"{{{key}}}", str(value))
                 else:
                     # Add to request data
                     request_data[key] = value
@@ -10562,15 +10759,15 @@ class HttpClient:
             method_lower = method.lower()
 
             try:
-                if method_lower == 'get':
+                if method_lower == "get":
                     response = self.session.get(url, params=request_data)
-                elif method_lower == 'post':
+                elif method_lower == "post":
                     response = self.session.post(url, json=request_data)
-                elif method_lower == 'put':
+                elif method_lower == "put":
                     response = self.session.put(url, json=request_data)
-                elif method_lower == 'delete':
+                elif method_lower == "delete":
                     response = self.session.delete(url)
-                elif method_lower == 'patch':
+                elif method_lower == "patch":
                     response = self.session.patch(url, json=request_data)
                 else:
                     raise ValueError(f"Unsupported HTTP method: {method}")
@@ -10589,7 +10786,7 @@ class HttpClient:
         # Set function metadata
         client_function.__name__ = name
         if signature_info:
-            docstring = signature_info.get('docstring', '')
+            docstring = signature_info.get("docstring", "")
             client_function.__doc__ = docstring or f"Call {method} {path}"
         else:
             client_function.__doc__ = f"Call {method} {path}"
@@ -10632,34 +10829,39 @@ def mk_client_from_openapi(
     client = HttpClient(base_url, session)
 
     # Parse OpenAPI spec and create functions
-    paths = openapi_spec.get('paths', {})
+    paths = openapi_spec.get("paths", {})
 
     for path, path_item in paths.items():
         # Skip OpenAPI metadata endpoints
-        if path in ['/openapi.json', '/docs', '/redoc']:
+        if path in ["/openapi.json", "/docs", "/redoc"]:
             continue
 
         for method, operation in path_item.items():
             # Only process HTTP methods
-            if method.upper() not in ['GET', 'POST', 'PUT', 'DELETE', 'PATCH']:
+            if method.upper() not in ["GET", "POST", "PUT", "DELETE", "PATCH"]:
                 continue
 
             # Get Python signature metadata if available
-            signature_info = operation.get('x-python-signature')
+            signature_info = operation.get("x-python-signature")
 
             # Extract function name - prefer x-python-signature if available
-            if signature_info and 'name' in signature_info:
-                func_name = signature_info['name']
+            if signature_info and "name" in signature_info:
+                func_name = signature_info["name"]
             else:
                 # Fallback: try to extract from operationId or path
-                operation_id = operation.get('operationId', '')
+                operation_id = operation.get("operationId", "")
                 if operation_id:
                     # operationId is often like "add_add_post", extract the function name
                     # Try to find a reasonable name by removing method suffix
-                    func_name = operation_id.split('_')[0]
+                    func_name = operation_id.split("_")[0]
                 else:
                     # Last resort: use path
-                    func_name = path.strip('/').replace('/', '_').replace('{', '').replace('}', '')
+                    func_name = (
+                        path.strip("/")
+                        .replace("/", "_")
+                        .replace("{", "")
+                        .replace("}", "")
+                    )
 
             # Add function to client
             client.add_function(
@@ -10702,6 +10904,7 @@ def mk_client_from_url(
     # Infer base_url from openapi_url if not provided
     if base_url is None:
         from urllib.parse import urlparse
+
         parsed = urlparse(openapi_url)
         base_url = f"{parsed.scheme}://{parsed.netloc}"
 
@@ -10733,6 +10936,7 @@ def mk_client_from_app(app, base_url: str = "http://testserver") -> HttpClient:
 
     # Create client with TestClient session
     from fastapi.testclient import TestClient
+
     test_client = TestClient(app)
 
     # Wrap TestClient to look like requests.Session
@@ -10797,7 +11001,7 @@ class RouteConfig:
     param_overrides: Dict[str, Any] = field(default_factory=dict)
 
     # Async task configuration (None = not async, TaskConfig = async enabled)
-    async_config: Optional['TaskConfig'] = None
+    async_config: Optional["TaskConfig"] = None
 
     # Additional metadata
     summary: Optional[str] = None
@@ -10809,18 +11013,26 @@ class RouteConfig:
     include_in_schema: bool = True
     deprecated: bool = False
 
-    def merge_with(self, other: 'RouteConfig') -> 'RouteConfig':
+    def merge_with(self, other: "RouteConfig") -> "RouteConfig":
         """Merge with another config, other takes precedence."""
         return RouteConfig(
             path=other.path if other.path is not None else self.path,
             methods=other.methods if other.methods is not None else self.methods,
-            rule_chain=other.rule_chain if other.rule_chain is not None else self.rule_chain,
+            rule_chain=other.rule_chain
+            if other.rule_chain is not None
+            else self.rule_chain,
             param_overrides={**self.param_overrides, **other.param_overrides},
-            async_config=other.async_config if other.async_config is not None else self.async_config,
+            async_config=other.async_config
+            if other.async_config is not None
+            else self.async_config,
             summary=other.summary if other.summary is not None else self.summary,
-            description=other.description if other.description is not None else self.description,
+            description=other.description
+            if other.description is not None
+            else self.description,
             tags=other.tags if other.tags is not None else self.tags,
-            response_model=other.response_model if other.response_model is not None else self.response_model,
+            response_model=other.response_model
+            if other.response_model is not None
+            else self.response_model,
             include_in_schema=other.include_in_schema,
             deprecated=other.deprecated or self.deprecated,
         )
@@ -10831,14 +11043,14 @@ class AppConfig:
     """Global configuration for the entire FastAPI app."""
 
     # Default HTTP methods for all routes
-    default_methods: List[str] = field(default_factory=lambda: ['POST'])
+    default_methods: List[str] = field(default_factory=lambda: ["POST"])
 
     # Path template for auto-generating routes
     # Available placeholders: {func_name}
-    path_template: str = '/{func_name}'
+    path_template: str = "/{func_name}"
 
     # Path prefix for all routes
-    path_prefix: str = ''
+    path_prefix: str = ""
 
     # Global rule chain
     rule_chain: RuleChain = field(default_factory=lambda: DEFAULT_RULE_CHAIN)
@@ -10856,11 +11068,11 @@ class AppConfig:
     def to_fastapi_kwargs(self) -> Dict[str, Any]:
         """Convert to FastAPI() constructor kwargs."""
         return {
-            'title': self.title,
-            'version': self.version,
-            'docs_url': self.docs_url,
-            'redoc_url': self.redoc_url,
-            'openapi_url': self.openapi_url,
+            "title": self.title,
+            "version": self.version,
+            "docs_url": self.docs_url,
+            "redoc_url": self.redoc_url,
+            "openapi_url": self.openapi_url,
             **self.fastapi_kwargs,
         }
 
@@ -10897,17 +11109,19 @@ def resolve_route_config(
     if route_config is not None:
         # Convert dict to RouteConfig if necessary
         if isinstance(route_config, dict):
-            route_config = RouteConfig(**{
-                k: v for k, v in route_config.items()
-                if k in RouteConfig.__dataclass_fields__
-            })
+            route_config = RouteConfig(
+                **{
+                    k: v
+                    for k, v in route_config.items()
+                    if k in RouteConfig.__dataclass_fields__
+                }
+            )
         config = config.merge_with(route_config)
 
     # Auto-generate path if not specified
     if config.path is None:
         config = replace(
-            config,
-            path=app_config.path_template.format(func_name=func.__name__)
+            config, path=app_config.path_template.format(func_name=func.__name__)
         )
 
     # Auto-generate description from docstring if not specified
@@ -10916,7 +11130,7 @@ def resolve_route_config(
 
     # Auto-generate summary from first line of docstring
     if config.summary is None and func.__doc__:
-        first_line = func.__doc__.strip().split('\n')[0]
+        first_line = func.__doc__.strip().split("\n")[0]
         config = replace(config, summary=first_line)
 
     return config
@@ -10929,27 +11143,27 @@ class ConfigBuilder:
         self.app_config = AppConfig()
         self.route_configs: Dict[Callable, RouteConfig] = {}
 
-    def with_path_prefix(self, prefix: str) -> 'ConfigBuilder':
+    def with_path_prefix(self, prefix: str) -> "ConfigBuilder":
         """Set path prefix for all routes."""
         self.app_config.path_prefix = prefix
         return self
 
-    def with_path_template(self, template: str) -> 'ConfigBuilder':
+    def with_path_template(self, template: str) -> "ConfigBuilder":
         """Set path template for auto-generation."""
         self.app_config.path_template = template
         return self
 
-    def with_default_methods(self, methods: List[str]) -> 'ConfigBuilder':
+    def with_default_methods(self, methods: List[str]) -> "ConfigBuilder":
         """Set default HTTP methods."""
         self.app_config.default_methods = methods
         return self
 
-    def with_rule_chain(self, chain: RuleChain) -> 'ConfigBuilder':
+    def with_rule_chain(self, chain: RuleChain) -> "ConfigBuilder":
         """Set global rule chain."""
         self.app_config.rule_chain = chain
         return self
 
-    def for_function(self, func: Callable) -> 'FunctionConfigBuilder':
+    def for_function(self, func: Callable) -> "FunctionConfigBuilder":
         """Start configuring a specific function."""
         return FunctionConfigBuilder(self, func)
 
@@ -10966,22 +11180,22 @@ class FunctionConfigBuilder:
         self.func = func
         self.config = RouteConfig()
 
-    def at_path(self, path: str) -> 'FunctionConfigBuilder':
+    def at_path(self, path: str) -> "FunctionConfigBuilder":
         """Set custom path for this function."""
         self.config.path = path
         return self
 
-    def with_methods(self, methods: List[str]) -> 'FunctionConfigBuilder':
+    def with_methods(self, methods: List[str]) -> "FunctionConfigBuilder":
         """Set HTTP methods for this function."""
         self.config.methods = methods
         return self
 
-    def with_summary(self, summary: str) -> 'FunctionConfigBuilder':
+    def with_summary(self, summary: str) -> "FunctionConfigBuilder":
         """Set OpenAPI summary."""
         self.config.summary = summary
         return self
 
-    def with_tags(self, tags: List[str]) -> 'FunctionConfigBuilder':
+    def with_tags(self, tags: List[str]) -> "FunctionConfigBuilder":
         """Set OpenAPI tags."""
         self.config.tags = tags
         return self
@@ -10994,12 +11208,12 @@ class FunctionConfigBuilder:
 
 # Convenience functions for common patterns
 
+
 def from_dict(config_dict: Dict[str, Any]) -> AppConfig:
     """Create AppConfig from dictionary."""
-    return AppConfig(**{
-        k: v for k, v in config_dict.items()
-        if k in AppConfig.__dataclass_fields__
-    })
+    return AppConfig(
+        **{k: v for k, v in config_dict.items() if k in AppConfig.__dataclass_fields__}
+    )
 
 
 def normalize_funcs_input(
@@ -11032,10 +11246,13 @@ def normalize_funcs_input(
                 result[func] = config
             elif isinstance(config, dict):
                 # Convert dict to RouteConfig
-                result[func] = RouteConfig(**{
-                    k: v for k, v in config.items()
-                    if k in RouteConfig.__dataclass_fields__
-                })
+                result[func] = RouteConfig(
+                    **{
+                        k: v
+                        for k, v in config.items()
+                        if k in RouteConfig.__dataclass_fields__
+                    }
+                )
             else:
                 raise ValueError(f"Invalid config type for {func}: {type(config)}")
         return result
@@ -11068,33 +11285,34 @@ from dataclasses import dataclass
 
 # Common CRUD verb patterns
 CRUD_VERBS = {
-    'get': 'GET',
-    'fetch': 'GET',
-    'retrieve': 'GET',
-    'read': 'GET',
-    'list': 'GET',
-    'find': 'GET',
-    'search': 'GET',
-    'query': 'GET',
-    'create': 'POST',
-    'add': 'POST',
-    'insert': 'POST',
-    'new': 'POST',
-    'update': 'PUT',
-    'modify': 'PUT',
-    'edit': 'PUT',
-    'change': 'PUT',
-    'set': 'PUT',
-    'patch': 'PATCH',
-    'delete': 'DELETE',
-    'remove': 'DELETE',
-    'destroy': 'DELETE',
+    "get": "GET",
+    "fetch": "GET",
+    "retrieve": "GET",
+    "read": "GET",
+    "list": "GET",
+    "find": "GET",
+    "search": "GET",
+    "query": "GET",
+    "create": "POST",
+    "add": "POST",
+    "insert": "POST",
+    "new": "POST",
+    "update": "PUT",
+    "modify": "PUT",
+    "edit": "PUT",
+    "change": "PUT",
+    "set": "PUT",
+    "patch": "PATCH",
+    "delete": "DELETE",
+    "remove": "DELETE",
+    "destroy": "DELETE",
 }
 
 
 @dataclass
 class ParsedFunctionName:
     """Result of parsing a function name."""
+
     verb: str  # e.g., 'get', 'list', 'create'
     resource: str  # e.g., 'user', 'users', 'order'
     is_plural: bool  # Whether resource is plural
@@ -11116,7 +11334,7 @@ def parse_function_name(func_name: str) -> ParsedFunctionName:
         ParsedFunctionName(verb='create', resource='order_item', is_plural=False, is_collection_operation=False)
     """
     # Try to match verb_resource pattern
-    parts = func_name.split('_', 1)
+    parts = func_name.split("_", 1)
 
     if len(parts) == 2:
         verb, resource = parts
@@ -11125,10 +11343,10 @@ def parse_function_name(func_name: str) -> ParsedFunctionName:
         # Check if verb is in our known list
         if verb in CRUD_VERBS:
             # Check if this is a collection operation
-            is_collection = verb in ('list', 'create', 'search', 'query')
+            is_collection = verb in ("list", "create", "search", "query")
 
             # Check if resource is plural (simple heuristic)
-            is_plural = resource.endswith('s') or is_collection
+            is_plural = resource.endswith("s") or is_collection
 
             return ParsedFunctionName(
                 verb=verb,
@@ -11139,14 +11357,16 @@ def parse_function_name(func_name: str) -> ParsedFunctionName:
 
     # Fallback: treat whole name as resource
     return ParsedFunctionName(
-        verb='',
+        verb="",
         resource=func_name,
         is_plural=False,
         is_collection_operation=False,
     )
 
 
-def infer_http_method(func_name: str, parsed: Optional[ParsedFunctionName] = None) -> str:
+def infer_http_method(
+    func_name: str, parsed: Optional[ParsedFunctionName] = None
+) -> str:
     """
     Infer HTTP method from function name.
 
@@ -11174,7 +11394,7 @@ def infer_http_method(func_name: str, parsed: Optional[ParsedFunctionName] = Non
         return CRUD_VERBS[parsed.verb]
 
     # Default to POST for unknown verbs
-    return 'POST'
+    return "POST"
 
 
 def singularize(word: str) -> str:
@@ -11183,11 +11403,11 @@ def singularize(word: str) -> str:
 
     More sophisticated rules can be added later.
     """
-    if word.endswith('ies'):
-        return word[:-3] + 'y'
-    elif word.endswith('ses'):
+    if word.endswith("ies"):
+        return word[:-3] + "y"
+    elif word.endswith("ses"):
         return word[:-2]
-    elif word.endswith('s') and not word.endswith('ss'):
+    elif word.endswith("s") and not word.endswith("ss"):
         return word[:-1]
     return word
 
@@ -11198,12 +11418,12 @@ def pluralize(word: str) -> str:
 
     More sophisticated rules can be added later.
     """
-    if word.endswith('y') and word[-2] not in 'aeiou':
-        return word[:-1] + 'ies'
-    elif word.endswith('s') or word.endswith('x') or word.endswith('z'):
-        return word + 'es'
+    if word.endswith("y") and word[-2] not in "aeiou":
+        return word[:-1] + "ies"
+    elif word.endswith("s") or word.endswith("x") or word.endswith("z"):
+        return word + "es"
     else:
-        return word + 's'
+        return word + "s"
 
 
 def get_id_params(func: Callable) -> List[str]:
@@ -11226,10 +11446,10 @@ def get_id_params(func: Callable) -> List[str]:
 
     for param_name, param in sig.parameters.items():
         # Check if it's an ID parameter
-        if param_name == 'id' or param_name.endswith('_id'):
+        if param_name == "id" or param_name.endswith("_id"):
             id_params.append(param_name)
         # Check if it's a key parameter (for stores)
-        elif param_name == 'key':
+        elif param_name == "key":
             id_params.append(param_name)
 
     return id_params
@@ -11239,7 +11459,7 @@ def infer_path_from_function(
     func: Callable,
     *,
     use_plurals: bool = True,
-    base_path: str = '',
+    base_path: str = "",
 ) -> str:
     """
     Infer RESTful path from function name and signature.
@@ -11300,9 +11520,9 @@ def infer_path_from_function(
 
     # Add ID parameters to path
     for id_param in id_params:
-        path_parts.append(f'{{{id_param}}}')
+        path_parts.append(f"{{{id_param}}}")
 
-    path = '/' + '/'.join(p.strip('/') for p in path_parts if p)
+    path = "/" + "/".join(p.strip("/") for p in path_parts if p)
 
     return path
 
@@ -11311,7 +11531,7 @@ def infer_route_config(
     func: Callable,
     *,
     use_conventions: bool = True,
-    base_path: str = '',
+    base_path: str = "",
     use_plurals: bool = True,
 ) -> Dict[str, Any]:
     """
@@ -11335,7 +11555,7 @@ def infer_route_config(
     config = {}
 
     # Infer path
-    config['path'] = infer_path_from_function(
+    config["path"] = infer_path_from_function(
         func,
         use_plurals=use_plurals,
         base_path=base_path,
@@ -11343,21 +11563,21 @@ def infer_route_config(
 
     # Infer HTTP method
     http_method = infer_http_method(func_name, parsed)
-    config['methods'] = [http_method]
+    config["methods"] = [http_method]
 
     # For GET requests, non-path parameters should come from query string
-    if http_method == 'GET':
+    if http_method == "GET":
         from qh.rules import TransformSpec, HttpLocation
         import inspect
         import re
         from typing import get_type_hints
 
         # Get path parameters
-        path_params = set(re.findall(r'\{(\w+)\}', config['path']))
+        path_params = set(re.findall(r"\{(\w+)\}", config["path"]))
 
         # Get function parameters and their types
         sig = inspect.signature(func)
-        type_hints = get_type_hints(func) if hasattr(func, '__annotations__') else {}
+        type_hints = get_type_hints(func) if hasattr(func, "__annotations__") else {}
         param_overrides = {}
 
         for param_name, param in sig.parameters.items():
@@ -11375,25 +11595,26 @@ def infer_route_config(
                             return value
                         # Convert from string
                         return target_type(value)
+
                     return convert
 
                 # Non-path parameters for GET should be query parameters
                 param_overrides[param_name] = TransformSpec(
                     http_location=HttpLocation.QUERY,
-                    ingress=make_converter(param_type) if param_type != str else None
+                    ingress=make_converter(param_type) if param_type != str else None,
                 )
 
         if param_overrides:
-            config['param_overrides'] = param_overrides
+            config["param_overrides"] = param_overrides
 
     # Auto-generate summary if docstring exists
     if func.__doc__:
-        first_line = func.__doc__.strip().split('\n')[0]
-        config['summary'] = first_line
+        first_line = func.__doc__.strip().split("\n")[0]
+        config["summary"] = first_line
 
     # Add tags based on resource
     if parsed.resource:
-        config['tags'] = [parsed.resource]
+        config["tags"] = [parsed.resource]
 
     return config
 
@@ -11402,7 +11623,7 @@ def apply_conventions_to_funcs(
     funcs: List[Callable],
     *,
     use_conventions: bool = True,
-    base_path: str = '',
+    base_path: str = "",
     use_plurals: bool = True,
 ) -> Dict[Callable, Dict[str, Any]]:
     """
@@ -11467,11 +11688,11 @@ import inspect
 
 # Default configuration
 default_configs = {
-    'http_method': 'post',
-    'path': lambda func: f"/{func.__name__}",
-    'input_mapper': None,  # To be set below
-    'output_mapper': None,  # To be set below
-    'error_handler': lambda exc: Response(content=str(exc), status_code=500),
+    "http_method": "post",
+    "path": lambda func: f"/{func.__name__}",
+    "input_mapper": None,  # To be set below
+    "output_mapper": None,  # To be set below
+    "error_handler": lambda exc: Response(content=str(exc), status_code=500),
 }
 
 
@@ -11489,8 +11710,8 @@ def default_output_mapper(output: Any) -> Response:
 
 
 # Set defaults in config
-default_configs['input_mapper'] = default_input_mapper
-default_configs['output_mapper'] = default_output_mapper
+default_configs["input_mapper"] = default_input_mapper
+default_configs["output_mapper"] = default_output_mapper
 
 
 def get_config_for_func(
@@ -11525,7 +11746,7 @@ def mk_wrapped_func(
             return result
         except Exception as e:
             config = get_config_for_func(func, default_configs, {})
-            return config['error_handler'](e)
+            return config["error_handler"](e)
 
     return route_handler
 
@@ -11542,16 +11763,16 @@ def mk_fastapi_app(
     func_configs = func_configs or {}
 
     # Normalize funcs to a dict
-    if not hasattr(funcs, 'items'):
+    if not hasattr(funcs, "items"):
         funcs = {func: {} for func in funcs}
 
     for func, specific_config in funcs.items():
         config = get_config_for_func(func, default_configs, func_configs)
-        handler = mk_wrapped_func(func, config['input_mapper'], config['output_mapper'])
+        handler = mk_wrapped_func(func, config["input_mapper"], config["output_mapper"])
         app.add_api_route(
-            config['path'](func),
+            config["path"](func),
             handler,
-            methods=[config['http_method'].upper()],
+            methods=[config["http_method"].upper()],
             description=func.__doc__,
         )
 
@@ -11561,9 +11782,9 @@ def mk_fastapi_app(
 # Example usage
 if __name__ == "__main__":
 
-    def greeter(greeting: str, name: str = 'world', n: int = 1) -> str:
+    def greeter(greeting: str, name: str = "world", n: int = 1) -> str:
         """Return a greeting repeated n times."""
-        return '\n'.join(f"{greeting}, {name}!" for _ in range(n))
+        return "\n".join(f"{greeting}, {name}!" for _ in range(n))
 
     app = mk_fastapi_app([greeter])
     # Run with: uvicorn qh.base:app --reload
@@ -11646,7 +11867,8 @@ async def extract_http_params(
 
     # Handle JSON body parameters
     json_params = {
-        name: spec for name, spec in param_specs.items()
+        name: spec
+        for name, spec in param_specs.items()
         if spec.http_location == HttpLocation.JSON_BODY
     }
 
@@ -11664,7 +11886,7 @@ async def extract_http_params(
 
         except json.JSONDecodeError:
             # If no valid JSON, that's okay for GET requests
-            if request.method not in ['GET', 'DELETE', 'HEAD']:
+            if request.method not in ["GET", "DELETE", "HEAD"]:
                 # For other methods, might be an error
                 pass
 
@@ -11719,22 +11941,23 @@ def make_endpoint(
     # Detect path parameters from route path
     import re
     from typing import get_type_hints
+
     path_param_names = set()
     if route_config.path:
-        path_param_names = set(re.findall(r'\{(\w+)\}', route_config.path))
+        path_param_names = set(re.findall(r"\{(\w+)\}", route_config.path))
 
     # Check if this uses query params (GET-only routes without POST/PUT/PATCH)
     # Routes with POST/PUT/PATCH should use JSON body even if GET is also supported
     methods = route_config.methods or []
-    has_body_methods = any(m in methods for m in ['POST', 'PUT', 'PATCH'])
-    use_query_params = 'GET' in methods and not has_body_methods
+    has_body_methods = any(m in methods for m in ["POST", "PUT", "PATCH"])
+    use_query_params = "GET" in methods and not has_body_methods
 
     # Resolve transformation specs for each parameter
     rule_chain = route_config.rule_chain
     param_specs: Dict[str, TransformSpec] = {}
 
     # Get type hints for type conversion
-    type_hints = get_type_hints(func) if hasattr(func, '__annotations__') else {}
+    type_hints = get_type_hints(func) if hasattr(func, "__annotations__") else {}
 
     for param_name in sig.parameters:
         # Check for parameter-specific override
@@ -11756,17 +11979,16 @@ def make_endpoint(
                     if isinstance(value, target_type):
                         return value
                     return target_type(value)
+
                 return convert
 
             param_specs[param_name] = TransformSpec(
                 http_location=HttpLocation.QUERY,
-                ingress=make_query_converter(param_type) if param_type != str else None
+                ingress=make_query_converter(param_type) if param_type != str else None,
             )
         else:
             # Resolve from rule chain
-            param_specs[param_name] = resolve_transform(
-                func, param_name, rule_chain
-            )
+            param_specs[param_name] = resolve_transform(func, param_name, rule_chain)
 
     # Determine if we need egress transformation for output
     # For now, we'll use a simple JSON serializer
@@ -11776,7 +11998,7 @@ def make_endpoint(
         if isinstance(obj, (dict, list, str, int, float, bool, type(None))):
             return obj
         # Try to convert to dict if it has __dict__
-        elif hasattr(obj, '__dict__'):
+        elif hasattr(obj, "__dict__"):
             return obj.__dict__
         # Otherwise convert to string
         else:
@@ -11820,6 +12042,7 @@ def make_endpoint(
                         if is_async:
                             # For async functions, we need to run them in an event loop
                             import asyncio
+
                             loop = asyncio.new_event_loop()
                             try:
                                 return loop.run_until_complete(func(**kwargs))
@@ -11891,7 +12114,8 @@ def validate_route_config(func: Callable, config: RouteConfig) -> None:
     if config.path:
         # Extract {param} from path
         import re
-        path_params = re.findall(r'\{(\w+)\}', config.path)
+
+        path_params = re.findall(r"\{(\w+)\}", config.path)
         for param in path_params:
             if param not in param_names:
                 raise ValueError(
@@ -11934,6 +12158,7 @@ def slow_multiply(x: int, y: int) -> int:
 
 def cpu_intensive_task(n: int) -> int:
     """A CPU-bound task that should use process pool."""
+
     # Compute fibonacci (inefficiently)
     def fib(x):
         if x <= 1:
@@ -11946,6 +12171,7 @@ def cpu_intensive_task(n: int) -> int:
 async def async_fetch_data(url: str) -> dict:
     """An async function that can also be used as a task."""
     import asyncio
+
     await asyncio.sleep(2)  # Simulate network request
     return {"url": url, "status": "fetched"}
 
@@ -11956,12 +12182,14 @@ print("=" * 60)
 
 app1 = mk_app(
     [quick_add, slow_multiply],
-    async_funcs=['slow_multiply'],  # Only slow_multiply supports async
+    async_funcs=["slow_multiply"],  # Only slow_multiply supports async
 )
 
 print("Created app with async support for slow_multiply")
 print("Usage:")
-print("  POST /slow_multiply?x=5&y=10          -> Returns result immediately (blocks 5s)")
+print(
+    "  POST /slow_multiply?x=5&y=10          -> Returns result immediately (blocks 5s)"
+)
 print("  POST /slow_multiply?x=5&y=10&async=true -> Returns task_id immediately")
 print("  GET /tasks/{task_id}/status            -> Check task status")
 print("  GET /tasks/{task_id}/result            -> Get result when ready")
@@ -11974,13 +12202,13 @@ print("=" * 60)
 
 app2 = mk_app(
     [slow_multiply, cpu_intensive_task],
-    async_funcs=['slow_multiply', 'cpu_intensive_task'],
+    async_funcs=["slow_multiply", "cpu_intensive_task"],
     async_config={
-        'slow_multiply': TaskConfig(
+        "slow_multiply": TaskConfig(
             executor=ThreadPoolTaskExecutor(max_workers=4),
             ttl=1800,  # Keep results for 30 minutes
         ),
-        'cpu_intensive_task': TaskConfig(
+        "cpu_intensive_task": TaskConfig(
             executor=ProcessPoolTaskExecutor(max_workers=2),
             ttl=3600,  # Keep results for 1 hour
         ),
@@ -11998,12 +12226,12 @@ print("Example 3: Always async (no query param needed)")
 print("=" * 60)
 
 always_async_config = TaskConfig(
-    async_mode='always',  # Every request is async
+    async_mode="always",  # Every request is async
 )
 
 app3 = mk_app(
     [slow_multiply],
-    async_funcs=['slow_multiply'],
+    async_funcs=["slow_multiply"],
     async_config=always_async_config,
 )
 
@@ -12017,13 +12245,13 @@ print("Example 4: Header-based async control")
 print("=" * 60)
 
 header_config = TaskConfig(
-    async_mode='header',  # Check X-Async header
-    async_header='X-Async-Task',  # Custom header name
+    async_mode="header",  # Check X-Async header
+    async_header="X-Async-Task",  # Custom header name
 )
 
 app4 = mk_app(
     [slow_multiply],
-    async_funcs=['slow_multiply'],
+    async_funcs=["slow_multiply"],
     async_config=header_config,
 )
 
@@ -12038,7 +12266,7 @@ print("=" * 60)
 
 app5 = mk_app(
     [quick_add, slow_multiply, cpu_intensive_task, async_fetch_data],
-    async_funcs=['slow_multiply', 'cpu_intensive_task', 'async_fetch_data'],
+    async_funcs=["slow_multiply", "cpu_intensive_task", "async_fetch_data"],
 )
 
 print("Created complete app with:")
@@ -12226,10 +12454,7 @@ def python_type_to_ts_type(python_type: str) -> str:
     return type_map.get(python_type, "any")
 
 
-def generate_ts_interface(
-    name: str,
-    signature_info: Dict[str, Any]
-) -> str:
+def generate_ts_interface(name: str, signature_info: Dict[str, Any]) -> str:
     """
     Generate TypeScript interface for function parameters.
 
@@ -12283,7 +12508,8 @@ def generate_js_function(
 
     # Extract path parameters
     import re
-    path_params = re.findall(r'\{(\w+)\}', path)
+
+    path_params = re.findall(r"\{(\w+)\}", path)
 
     # Generate function signature
     if signature_info:
@@ -12318,22 +12544,24 @@ def generate_js_function(
 
     if use_axios:
         # Axios implementation
-        if method_lower == 'get' and body_params:
+        if method_lower == "get" and body_params:
             func += f"    const params = {{ {', '.join(body_params)} }};\n"
             func += f"    const response = await this.axios.get(url, {{ params }});\n"
-        elif method_lower in ['post', 'put', 'patch'] and body_params:
+        elif method_lower in ["post", "put", "patch"] and body_params:
             func += f"    const data = {{ {', '.join(body_params)} }};\n"
-            func += f"    const response = await this.axios.{method_lower}(url, data);\n"
+            func += (
+                f"    const response = await this.axios.{method_lower}(url, data);\n"
+            )
         else:
             func += f"    const response = await this.axios.{method_lower}(url);\n"
         func += "    return response.data;\n"
     else:
         # Fetch implementation
-        if method_lower == 'get' and body_params:
+        if method_lower == "get" and body_params:
             func += f"    const params = new URLSearchParams({{ {', '.join(body_params)} }});\n"
             func += "    url += '?' + params.toString();\n"
             func += "    const response = await fetch(url);\n"
-        elif method_lower in ['post', 'put', 'patch'] and body_params:
+        elif method_lower in ["post", "put", "patch"] and body_params:
             func += f"    const data = {{ {', '.join(body_params)} }};\n"
             func += "    const response = await fetch(url, {\n"
             func += f"      method: '{method.upper()}',\n"
@@ -12380,7 +12608,8 @@ def generate_ts_function(
     # Generate function with types
     method_lower = method.lower()
     import re
-    path_params = re.findall(r'\{(\w+)\}', path)
+
+    path_params = re.findall(r"\{(\w+)\}", path)
 
     params = signature_info.get("parameters", [])
 
@@ -12411,11 +12640,11 @@ def generate_ts_function(
 
     if use_axios:
         # Axios implementation
-        if method_lower == 'get' and body_params:
+        if method_lower == "get" and body_params:
             func += f"    const params = {{ {', '.join(body_params)} }};\n"
             func += f"    const response = await this.axios.get<{return_type}>(url, {{ params }});\n"
             func += "    return response.data;\n"
-        elif method_lower in ['post', 'put', 'patch'] and body_params:
+        elif method_lower in ["post", "put", "patch"] and body_params:
             func += f"    const data = {{ {', '.join(body_params)} }};\n"
             func += f"    const response = await this.axios.{method_lower}<{return_type}>(url, data);\n"
             func += "    return response.data;\n"
@@ -12424,11 +12653,11 @@ def generate_ts_function(
             func += "    return response.data;\n"
     else:
         # Fetch implementation
-        if method_lower == 'get' and body_params:
+        if method_lower == "get" and body_params:
             func += f"    const params = new URLSearchParams({{ {', '.join(body_params)} }});\n"
             func += "    url += '?' + params.toString();\n"
             func += "    const response = await fetch(url);\n"
-        elif method_lower in ['post', 'put', 'patch'] and body_params:
+        elif method_lower in ["post", "put", "patch"] and body_params:
             func += f"    const data = {{ {', '.join(body_params)} }};\n"
             func += "    const response = await fetch(url, {\n"
             func += f"      method: '{method.upper()}',\n"
@@ -12487,20 +12716,24 @@ def export_js_client(
 
     # Generate methods
     for path, path_item in paths.items():
-        if path in ['/openapi.json', '/docs', '/redoc']:
+        if path in ["/openapi.json", "/docs", "/redoc"]:
             continue
 
         for method, operation in path_item.items():
-            if method.upper() not in ['GET', 'POST', 'PUT', 'DELETE', 'PATCH']:
+            if method.upper() not in ["GET", "POST", "PUT", "DELETE", "PATCH"]:
                 continue
 
             # Get function name from x-python-signature or operation_id
-            signature_info = operation.get('x-python-signature')
+            signature_info = operation.get("x-python-signature")
             if signature_info:
-                func_name = signature_info['name']
+                func_name = signature_info["name"]
             else:
-                operation_id = operation.get('operationId', '')
-                func_name = operation_id.split('_')[0] if operation_id else path.strip('/').replace('/', '_')
+                operation_id = operation.get("operationId", "")
+                func_name = (
+                    operation_id.split("_")[0]
+                    if operation_id
+                    else path.strip("/").replace("/", "_")
+                )
 
             # Generate function
             func_code = generate_js_function(
@@ -12549,17 +12782,17 @@ def export_ts_client(
     # Generate interfaces first
     interfaces = []
     for path, path_item in paths.items():
-        if path in ['/openapi.json', '/docs', '/redoc']:
+        if path in ["/openapi.json", "/docs", "/redoc"]:
             continue
 
         for method, operation in path_item.items():
-            if method.upper() not in ['GET', 'POST', 'PUT', 'DELETE', 'PATCH']:
+            if method.upper() not in ["GET", "POST", "PUT", "DELETE", "PATCH"]:
                 continue
 
-            signature_info = operation.get('x-python-signature')
+            signature_info = operation.get("x-python-signature")
             if signature_info:
                 interface, _, _ = generate_ts_interface(
-                    signature_info['name'], signature_info
+                    signature_info["name"], signature_info
                 )
                 interfaces.append(interface)
 
@@ -12581,26 +12814,30 @@ def export_ts_client(
 
     # Generate methods
     for path, path_item in paths.items():
-        if path in ['/openapi.json', '/docs', '/redoc']:
+        if path in ["/openapi.json", "/docs", "/redoc"]:
             continue
 
         for method, operation in path_item.items():
-            if method.upper() not in ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']:
+            if method.upper() not in ["GET", "POST", "PUT", "PATCH", "DELETE"]:
                 continue
 
-            signature_info = operation.get('x-python-signature')
+            signature_info = operation.get("x-python-signature")
             if signature_info:
-                func_name = signature_info['name']
+                func_name = signature_info["name"]
             else:
-                operation_id = operation.get('operationId', '')
-                func_name = operation_id.split('_')[0] if operation_id else path.strip('/').replace('/', '_')
+                operation_id = operation.get("operationId", "")
+                func_name = (
+                    operation_id.split("_")[0]
+                    if operation_id
+                    else path.strip("/").replace("/", "_")
+                )
 
             func_code = generate_ts_function(
                 func_name, path, method.upper(), signature_info, use_axios
             )
             # Extract just the function part (skip interface)
-            if '\n\n' in func_code:
-                func_code = func_code.split('\n\n', 1)[1]
+            if "\n\n" in func_code:
+                func_code = func_code.split("\n\n", 1)[1]
             code += func_code + "\n"
 
     code += "}\n"
@@ -12623,7 +12860,16 @@ Python ↔ HTTP transformation:
 - x-python-examples: Generated examples for testing
 """
 
-from typing import Any, Dict, List, Optional, Callable, get_type_hints, get_origin, get_args
+from typing import (
+    Any,
+    Dict,
+    List,
+    Optional,
+    Callable,
+    get_type_hints,
+    get_origin,
+    get_args,
+)
 import inspect
 from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
@@ -12643,7 +12889,7 @@ def get_python_type_name(type_hint: Any) -> str:
         return "Any"
 
     # Handle basic types
-    if hasattr(type_hint, '__name__'):
+    if hasattr(type_hint, "__name__"):
         return type_hint.__name__
 
     # Handle typing generics
@@ -12651,9 +12897,9 @@ def get_python_type_name(type_hint: Any) -> str:
     args = get_args(type_hint)
 
     if origin is not None:
-        origin_name = getattr(origin, '__name__', str(origin))
+        origin_name = getattr(origin, "__name__", str(origin))
         if args:
-            args_str = ', '.join(get_python_type_name(arg) for arg in args)
+            args_str = ", ".join(get_python_type_name(arg) for arg in args)
             return f"{origin_name}[{args_str}]"
         return origin_name
 
@@ -12673,36 +12919,36 @@ def extract_function_signature(func: Callable) -> Dict[str, Any]:
         - docstring: function docstring
     """
     sig = inspect.signature(func)
-    type_hints = get_type_hints(func) if hasattr(func, '__annotations__') else {}
+    type_hints = get_type_hints(func) if hasattr(func, "__annotations__") else {}
 
     parameters = []
     for param_name, param in sig.parameters.items():
         param_type = type_hints.get(param_name, param.annotation)
 
         param_info = {
-            'name': param_name,
-            'type': get_python_type_name(param_type),
-            'required': param.default is inspect.Parameter.empty,
+            "name": param_name,
+            "type": get_python_type_name(param_type),
+            "required": param.default is inspect.Parameter.empty,
         }
 
         if param.default is not inspect.Parameter.empty:
             # Try to serialize default value
             default = param.default
             if isinstance(default, (str, int, float, bool, type(None))):
-                param_info['default'] = default
+                param_info["default"] = default
             else:
-                param_info['default'] = str(default)
+                param_info["default"] = str(default)
 
         parameters.append(param_info)
 
-    return_type = type_hints.get('return', sig.return_annotation)
+    return_type = type_hints.get("return", sig.return_annotation)
 
     return {
-        'name': func.__name__,
-        'module': func.__module__,
-        'parameters': parameters,
-        'return_type': get_python_type_name(return_type),
-        'docstring': inspect.getdoc(func),
+        "name": func.__name__,
+        "module": func.__module__,
+        "parameters": parameters,
+        "return_type": get_python_type_name(return_type),
+        "docstring": inspect.getdoc(func),
     }
 
 
@@ -12713,7 +12959,7 @@ def generate_examples_for_function(func: Callable) -> List[Dict[str, Any]]:
     Uses type hints to generate sensible example values.
     """
     sig = inspect.signature(func)
-    type_hints = get_type_hints(func) if hasattr(func, '__annotations__') else {}
+    type_hints = get_type_hints(func) if hasattr(func, "__annotations__") else {}
 
     examples = []
 
@@ -12733,10 +12979,7 @@ def generate_examples_for_function(func: Callable) -> List[Dict[str, Any]]:
             example_request[param_name] = example_value
 
     if example_request:
-        examples.append({
-            'summary': 'Basic example',
-            'value': example_request
-        })
+        examples.append({"summary": "Basic example", "value": example_request})
 
     return examples
 
@@ -12747,27 +12990,27 @@ def _generate_example_value(type_hint: Any, param_name: str) -> Any:
         return "example_value"
 
     # Handle basic types
-    if type_hint == int or type_hint == 'int':
+    if type_hint == int or type_hint == "int":
         # Use param name hints
-        if 'id' in param_name.lower():
+        if "id" in param_name.lower():
             return 123
-        elif 'count' in param_name.lower() or 'num' in param_name.lower():
+        elif "count" in param_name.lower() or "num" in param_name.lower():
             return 10
         return 42
-    elif type_hint == str or type_hint == 'str':
-        if 'name' in param_name.lower():
+    elif type_hint == str or type_hint == "str":
+        if "name" in param_name.lower():
             return "example_name"
-        elif 'id' in param_name.lower():
+        elif "id" in param_name.lower():
             return "abc123"
         return "example"
-    elif type_hint == float or type_hint == 'float':
+    elif type_hint == float or type_hint == "float":
         return 3.14
-    elif type_hint == bool or type_hint == 'bool':
+    elif type_hint == bool or type_hint == "bool":
         return True
     elif type_hint == list or get_origin(type_hint) == list:
         args = get_args(type_hint)
         if args:
-            item_example = _generate_example_value(args[0], 'item')
+            item_example = _generate_example_value(args[0], "item")
             return [item_example] if item_example is not None else []
         return []
     elif type_hint == dict or get_origin(type_hint) == dict:
@@ -12807,23 +13050,24 @@ def enhance_openapi_schema(
 
     # Store function metadata by operation_id
     from qh.app import inspect_routes
+
     routes = inspect_routes(app)
 
     # Enhance each endpoint with Python metadata
     for route_info in routes:
-        func = route_info.get('function')
+        func = route_info.get("function")
         if not func:
             continue
 
-        path = route_info['path']
-        methods = route_info.get('methods', ['POST'])
+        path = route_info["path"]
+        methods = route_info.get("methods", ["POST"])
 
         # Skip OpenAPI/docs routes
-        if path in ['/openapi.json', '/docs', '/redoc']:
+        if path in ["/openapi.json", "/docs", "/redoc"]:
             continue
 
         # Find the operation in the schema
-        path_item = schema.get('paths', {}).get(path, {})
+        path_item = schema.get("paths", {}).get(path, {})
 
         for method in methods:
             method_lower = method.lower()
@@ -12835,15 +13079,15 @@ def enhance_openapi_schema(
             # Add Python metadata
             if include_python_metadata:
                 sig_info = extract_function_signature(func)
-                operation['x-python-signature'] = sig_info
+                operation["x-python-signature"] = sig_info
 
             # Add examples
             if include_examples:
                 examples = generate_examples_for_function(func)
-                if examples and 'requestBody' in operation:
-                    content = operation['requestBody'].get('content', {})
-                    json_content = content.get('application/json', {})
-                    json_content['examples'] = {
+                if examples and "requestBody" in operation:
+                    content = operation["requestBody"].get("content", {})
+                    json_content = content.get("application/json", {})
+                    json_content["examples"] = {
                         f"example_{i}": ex for i, ex in enumerate(examples)
                     }
 
@@ -12851,13 +13095,13 @@ def enhance_openapi_schema(
             if include_transformers:
                 # This would include information about how types are transformed
                 # For now, we'll add a placeholder
-                operation['x-python-transformers'] = {
-                    'note': 'Type transformation metadata would go here'
+                operation["x-python-transformers"] = {
+                    "note": "Type transformation metadata would go here"
                 }
 
             path_item[method_lower] = operation
 
-        schema['paths'][path] = path_item
+        schema["paths"][path] = path_item
 
     return schema
 
@@ -12898,7 +13142,8 @@ def export_openapi(
 
     if output_file:
         import json
-        with open(output_file, 'w') as f:
+
+        with open(output_file, "w") as f:
             json.dump(schema, f, indent=2)
 
     return schema
@@ -12921,7 +13166,16 @@ Supports multi-dimensional matching:
 Rules are layered with first-match semantics, from specific to general.
 """
 
-from typing import Any, Callable, Dict, Optional, Protocol, Union, TypeVar, get_type_hints
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Optional,
+    Protocol,
+    Union,
+    TypeVar,
+    get_type_hints,
+)
 from dataclasses import dataclass, field
 from enum import Enum
 import inspect
@@ -12929,6 +13183,7 @@ import inspect
 
 class HttpLocation(Enum):
     """Where in HTTP request/response to map a parameter."""
+
     JSON_BODY = "json_body"  # Field in JSON payload
     PATH = "path"  # URL path parameter
     QUERY = "query"  # URL query parameter
@@ -12938,7 +13193,7 @@ class HttpLocation(Enum):
     FORM_DATA = "form_data"  # Multipart form data
 
 
-T = TypeVar('T')
+T = TypeVar("T")
 
 
 @dataclass
@@ -13003,7 +13258,7 @@ class TypeRule:
             return self.type_map[param_type]
 
         # Check type hierarchy (MRO)
-        for cls in getattr(param_type, '__mro__', []):
+        for cls in getattr(param_type, "__mro__", []):
             if cls in self.type_map:
                 return self.type_map[cls]
 
@@ -13189,7 +13444,7 @@ class RuleChain:
         self.add_rule(rule)
         return self
 
-    def __add__(self, other: 'RuleChain') -> 'RuleChain':
+    def __add__(self, other: "RuleChain") -> "RuleChain":
         """Combine two rule chains."""
         new_chain = RuleChain()
         new_chain.rules = self.rules + other.rules
@@ -13218,7 +13473,9 @@ def _make_builtin_type_rules() -> TypeRule:
 
 # Default global rule chain
 DEFAULT_RULE_CHAIN = RuleChain()
-DEFAULT_RULE_CHAIN.add_rule(_make_builtin_type_rules(), priority=-1000)  # Lowest priority
+DEFAULT_RULE_CHAIN.add_rule(
+    _make_builtin_type_rules(), priority=-1000
+)  # Lowest priority
 
 
 def extract_param_context(func: Callable, param_name: str) -> Dict[str, Any]:
@@ -13230,15 +13487,15 @@ def extract_param_context(func: Callable, param_name: str) -> Dict[str, Any]:
         raise ValueError(f"Parameter {param_name} not found in {func.__name__}")
 
     # Get type hint
-    hints = get_type_hints(func) if hasattr(func, '__annotations__') else {}
+    hints = get_type_hints(func) if hasattr(func, "__annotations__") else {}
     param_type = hints.get(param_name, type(None))
 
     return {
-        'param_name': param_name,
-        'param_type': param_type,
-        'param_default': param.default,
-        'func': func,
-        'func_name': func.__name__,
+        "param_name": param_name,
+        "param_type": param_type,
+        "param_default": param.default,
+        "func": func,
+        "func_name": func.__name__,
     }
 
 
@@ -13273,7 +13530,8 @@ def resolve_transform(
     if spec is None:
         try:
             from qh.types import get_transform_spec_for_type
-            param_type = context['param_type']
+
+            param_type = context["param_type"]
             spec = get_transform_spec_for_type(param_type)
         except ImportError:
             # Type registry not available
@@ -13334,14 +13592,14 @@ def mk_http_service_app(functions: list[Callable]):
 
 # Example functions to expose
 def poke():
-    return 'here is a peek'
+    return "here is a peek"
 
 
 def foo(x: int):
     return x + 2
 
 
-def bar(name: str = 'world'):
+def bar(name: str = "world"):
     return f"Hello {name}!"
 
 
@@ -13357,7 +13615,7 @@ app = mk_http_service_app([foo, bar, poke])
 from dataclasses import dataclass
 from collections.abc import MutableMapping
 
-backend_test_data = {'test_key': 'test_value', 'test_key_2': 2, 'test_key_3': [1, 2, 3]}
+backend_test_data = {"test_key": "test_value", "test_key_2": 2, "test_key_3": [1, 2, 3]}
 
 
 @dataclass
@@ -13373,9 +13631,9 @@ class StoreAccess:
     store: MutableMapping
 
     @classmethod
-    def from_uri(cls, uri: str = 'test_uri'):
+    def from_uri(cls, uri: str = "test_uri"):
         """code that makes a MutableMapping interface for the data pointed to by uri"""
-        if uri == 'test_uri':
+        if uri == "test_uri":
             data = backend_test_data
             return cls(data)
 
@@ -13457,7 +13715,7 @@ async def delete_key(uri: str, key: str):
 from dataclasses import dataclass
 from collections.abc import MutableMapping
 
-backend_test_data = {'test_key': 'test_value', 'test_key_2': 2, 'test_key_3': [1, 2, 3]}
+backend_test_data = {"test_key": "test_value", "test_key_2": 2, "test_key_3": [1, 2, 3]}
 
 
 @dataclass
@@ -13473,9 +13731,9 @@ class StoreAccess:
     store: MutableMapping
 
     @classmethod
-    def from_uri(cls, uri: str = 'test_uri'):
+    def from_uri(cls, uri: str = "test_uri"):
         """code that makes a MutableMapping interface for the data pointed to by uri"""
-        if uri == 'test_uri':
+        if uri == "test_uri":
             data = backend_test_data
             return cls(data)
 
@@ -13510,27 +13768,27 @@ def mk_app(
         return method(*args, **kwargs)  # Call the method with extracted args and kwargs
 
     for method_name, route_info in routes.items():
-        route = route_info['route']
-        args = route_info.get('args', [])
-        http_method = route_info['method'].lower()
+        route = route_info["route"]
+        args = route_info.get("args", [])
+        http_method = route_info["method"].lower()
         endpoint_func = partial(
             endpoint_wrapper,
             constructor,
             method_name,
-            **{arg: Depends() for arg in args if '.' not in arg}
+            **{arg: Depends() for arg in args if "." not in arg},
         )
 
-        if 'body' in route_info.get('args', []):  # Handle special case for body
-            endpoint_func.keywords['body'] = Body(...)
+        if "body" in route_info.get("args", []):  # Handle special case for body
+            endpoint_func.keywords["body"] = Body(...)
 
         # Dynamically add endpoint to the FastAPI app
-        if http_method == 'get':
+        if http_method == "get":
             app.get(route)(endpoint_func)
-        elif http_method == 'post':
+        elif http_method == "post":
             app.post(route)(endpoint_func)
-        elif http_method == 'put':
+        elif http_method == "put":
             app.put(route)(endpoint_func)
-        elif http_method == 'delete':
+        elif http_method == "delete":
             app.delete(route)(endpoint_func)
 
     return app
@@ -13541,19 +13799,24 @@ from functools import partial
 from typing import Dict, Any
 from collections.abc import Callable
 
-def mk_app(constructor: Callable, constructor_arg_name: str, routes: dict[str, dict[str, Any]]):
+
+def mk_app(
+    constructor: Callable, constructor_arg_name: str, routes: dict[str, dict[str, Any]]
+):
     app = FastAPI()
 
-    def endpoint_wrapper(constructor: Callable, method_name: str, constructor_arg: str, **kwargs):
+    def endpoint_wrapper(
+        constructor: Callable, method_name: str, constructor_arg: str, **kwargs
+    ):
         instance = constructor(constructor_arg)  # Construct the instance
         method = getattr(instance, method_name)  # Get the method
         # Prepare method arguments, handling special cases like 'body.key'
         method_args = []
-        for arg in kwargs.get('args', []):
-            if '.' in arg:
-                parts = arg.split('.')
-                if parts[0] == 'body' and 'body' in kwargs:
-                    method_args.append(getattr(kwargs['body'], parts[1]))
+        for arg in kwargs.get("args", []):
+            if "." in arg:
+                parts = arg.split(".")
+                if parts[0] == "body" and "body" in kwargs:
+                    method_args.append(getattr(kwargs["body"], parts[1]))
                 else:
                     method_args.append(kwargs[arg])
             else:
@@ -13561,29 +13824,31 @@ def mk_app(constructor: Callable, constructor_arg_name: str, routes: dict[str, d
         return method(*method_args)
 
     for method_name, route_info in routes.items():
-        route = route_info['route']
-        args_config = route_info.get('args', []) or []  # Ensure args_config is a list
-        http_method = route_info['method'].lower()
+        route = route_info["route"]
+        args_config = route_info.get("args", []) or []  # Ensure args_config is a list
+        http_method = route_info["method"].lower()
 
         # Define dynamic dependencies based on args_config
         dependencies = {}
         for arg in args_config:
-            if arg and '.' not in arg:
+            if arg and "." not in arg:
                 dependencies[arg] = Depends()
-            elif 'body' in arg:
-                dependencies['body'] = Body(...)
+            elif "body" in arg:
+                dependencies["body"] = Body(...)
 
         # Create a partial function for the endpoint
-        endpoint_func = partial(endpoint_wrapper, constructor, method_name, **dependencies)
+        endpoint_func = partial(
+            endpoint_wrapper, constructor, method_name, **dependencies
+        )
 
         # Register the endpoint with the FastAPI application
-        if http_method == 'get':
+        if http_method == "get":
             app.get(route)(endpoint_func)
-        elif http_method == 'post':
+        elif http_method == "post":
             app.post(route)(endpoint_func)
-        elif http_method == 'put':
+        elif http_method == "put":
             app.put(route)(endpoint_func)
-        elif http_method == 'delete':
+        elif http_method == "delete":
             app.delete(route)(endpoint_func)
 
     return app
@@ -13594,7 +13859,10 @@ from functools import partial
 from typing import Dict, Any, Optional
 from collections.abc import Callable
 
-def mk_app(constructor: Callable, constructor_arg_name: str, routes: dict[str, dict[str, Any]]):
+
+def mk_app(
+    constructor: Callable, constructor_arg_name: str, routes: dict[str, dict[str, Any]]
+):
     app = FastAPI()
 
     def endpoint_wrapper(constructor: Callable, method_name: str, *args, **kwargs):
@@ -13603,32 +13871,32 @@ def mk_app(constructor: Callable, constructor_arg_name: str, routes: dict[str, d
         instance = constructor(constructor_arg)  # Construct the instance
 
         # Prepare method arguments, excluding special handling keys
-        method_args = {k: v for k, v in kwargs.items() if k not in ['args', 'body']}
-        
+        method_args = {k: v for k, v in kwargs.items() if k not in ["args", "body"]}
+
         method = getattr(instance, method_name)  # Get the method
         # Call the method with *args and **kwargs if needed
         return method(*args, **method_args)
 
     for method_name, route_info in routes.items():
-        route = route_info['route']
-        args_config = route_info.get('args', []) or []
-        http_method = route_info['method'].lower()
+        route = route_info["route"]
+        args_config = route_info.get("args", []) or []
+        http_method = route_info["method"].lower()
 
         # Define a route handler dynamically
         async def route_handler(*args, **kwargs):
             # Special handling for 'body' argument
-            if 'body' in args_config:
-                kwargs['body'] = await Body().as_form()
+            if "body" in args_config:
+                kwargs["body"] = await Body().as_form()
             return endpoint_wrapper(constructor, method_name, **kwargs)
 
         # Register the endpoint with the FastAPI application
-        if http_method == 'get':
+        if http_method == "get":
             app.get(route)(route_handler)
-        elif http_method == 'post':
+        elif http_method == "post":
             app.post(route)(route_handler)
-        elif http_method == 'put':
+        elif http_method == "put":
             app.put(route)(route_handler)
-        elif http_method == 'delete':
+        elif http_method == "delete":
             app.delete(route)(route_handler)
 
     return app
@@ -13646,11 +13914,11 @@ class WriteRequestBody(BaseModel):
 # Adjust the constructor and routes configuration according to your actual setup
 app = mk_app(
     StoreAccess.from_uri,
-    constructor_arg_name='uri',
+    constructor_arg_name="uri",
     routes={
-        'list': {'route': "/list/{uri}", 'args': None, 'method': 'get'},
-        'read': {'route': "/read/{uri}/{key}", 'args': ['key'], 'method': 'get'},
-        'write': {'route': "/write/{uri}", 'args': ['body'], 'method': 'post'},
+        "list": {"route": "/list/{uri}", "args": None, "method": "get"},
+        "read": {"route": "/read/{uri}/{key}", "args": ["key"], "method": "get"},
+        "write": {"route": "/write/{uri}", "args": ["body"], "method": "post"},
     },
 )
 ```
@@ -13851,7 +14119,7 @@ def create_method_endpoint(
     method_name: str,
     config: Dict,
     get_obj_fn: Callable,
-    path_params: Optional[List[str]] = None
+    path_params: Optional[List[str]] = None,
 ):
     """
     Create an endpoint function for a specific mapping method.
@@ -13871,10 +14139,12 @@ def create_method_endpoint(
     if method_name == "__iter__":
         # Generate endpoint dynamically based on path_params
         if len(path_params) == 1:
+
             async def endpoint(user_id: str = Path(..., description="User ID")):
                 obj = get_obj_fn(user_id)
                 return list(_dispatch_mapping_method(obj, method_name))
         elif len(path_params) == 2:
+
             async def endpoint(
                 user_id: str = Path(..., description="User ID"),
                 store_key: str = Path(..., description="Store key"),
@@ -13889,6 +14159,7 @@ def create_method_endpoint(
     elif method_name == "__getitem__":
         # Generate endpoint dynamically based on path_params
         if len(path_params) == 1:
+
             async def endpoint(
                 user_id: str = Path(..., description="User ID"),
                 item_key: str = Path(..., description="Item key"),
@@ -13902,6 +14173,7 @@ def create_method_endpoint(
                         status_code=404, detail=f"Item not found: {item_key}"
                     )
         elif len(path_params) == 2:
+
             async def endpoint(
                 user_id: str = Path(..., description="User ID"),
                 store_key: str = Path(..., description="Store key"),
@@ -13922,6 +14194,7 @@ def create_method_endpoint(
 
     elif method_name == "__setitem__":
         if len(path_params) == 1:
+
             async def endpoint(
                 user_id: str = Path(..., description="User ID"),
                 item_key: str = Path(..., description="Item key"),
@@ -13936,6 +14209,7 @@ def create_method_endpoint(
                         status_code=400, detail=f"Failed to set item: {str(e)}"
                     )
         elif len(path_params) == 2:
+
             async def endpoint(
                 user_id: str = Path(..., description="User ID"),
                 store_key: str = Path(..., description="Store key"),
@@ -13957,6 +14231,7 @@ def create_method_endpoint(
 
     elif method_name == "__delitem__":
         if len(path_params) == 1:
+
             async def endpoint(
                 user_id: str = Path(..., description="User ID"),
                 item_key: str = Path(..., description="Item key"),
@@ -13974,6 +14249,7 @@ def create_method_endpoint(
                         status_code=400, detail=f"Failed to delete item: {str(e)}"
                     )
         elif len(path_params) == 2:
+
             async def endpoint(
                 user_id: str = Path(..., description="User ID"),
                 store_key: str = Path(..., description="Store key"),
@@ -13998,6 +14274,7 @@ def create_method_endpoint(
 
     elif method_name == "__contains__":
         if len(path_params) == 1:
+
             async def endpoint(
                 user_id: str = Path(..., description="User ID"),
                 item_key: str = Path(..., description="Item key"),
@@ -14008,9 +14285,11 @@ def create_method_endpoint(
                     return exists
                 except Exception as e:
                     raise HTTPException(
-                        status_code=400, detail=f"Failed to check if item exists: {str(e)}"
+                        status_code=400,
+                        detail=f"Failed to check if item exists: {str(e)}",
                     )
         elif len(path_params) == 2:
+
             async def endpoint(
                 user_id: str = Path(..., description="User ID"),
                 store_key: str = Path(..., description="Store key"),
@@ -14022,7 +14301,8 @@ def create_method_endpoint(
                     return exists
                 except Exception as e:
                     raise HTTPException(
-                        status_code=400, detail=f"Failed to check if item exists: {str(e)}"
+                        status_code=400,
+                        detail=f"Failed to check if item exists: {str(e)}",
                     )
         else:
             raise ValueError(f"Unsupported number of path params: {len(path_params)}")
@@ -14031,6 +14311,7 @@ def create_method_endpoint(
 
     elif method_name == "__len__":
         if len(path_params) == 1:
+
             async def endpoint(user_id: str = Path(..., description="User ID")):
                 obj = get_obj_fn(user_id)
                 try:
@@ -14041,6 +14322,7 @@ def create_method_endpoint(
                         status_code=400, detail=f"Failed to get item count: {str(e)}"
                     )
         elif len(path_params) == 2:
+
             async def endpoint(
                 user_id: str = Path(..., description="User ID"),
                 store_key: str = Path(..., description="Store key"),
@@ -14116,11 +14398,12 @@ def add_store_access(
 
     # Extract path parameters from base_path or get_obj_dispatch
     import re
+
     if "path_params" in get_obj_dispatch:
         path_params = get_obj_dispatch["path_params"]
     else:
         # Extract from base_path
-        path_params = re.findall(r'\{(\w+)\}', base_path)
+        path_params = re.findall(r"\{(\w+)\}", base_path)
 
     # Process methods dict to apply defaults
     for method_name, config in list(methods.items()):
@@ -14177,7 +14460,9 @@ def add_store_access(
         path = base_path + config.get("path", "")
         http_method = config.get("method", "get")
         description = config.get("description", f"Execute {method_name} on the store")
-        endpoint = create_method_endpoint(method_name, config, _get_obj_or_error, path_params)
+        endpoint = create_method_endpoint(
+            method_name, config, _get_obj_or_error, path_params
+        )
         getattr(app, http_method)(
             path,
             response_model=config.get("response_model", None),
@@ -14191,7 +14476,9 @@ def add_store_access(
         path = base_path + config.get("path", "")
         http_method = config.get("method", "get")
         description = config.get("description", f"Execute {method_name} on the store")
-        endpoint = create_method_endpoint(method_name, config, _get_obj_or_error, path_params)
+        endpoint = create_method_endpoint(
+            method_name, config, _get_obj_or_error, path_params
+        )
         getattr(app, http_method)(
             path,
             response_model=config.get("response_model", None),
@@ -14233,11 +14520,11 @@ def add_mall_access(
     # Add mall-level endpoint to list all store keys
     @app.get("/users/{user_id}/mall")
     def list_user_mall_stores(
-        user_id: str = Path(..., description="User ID")
+        user_id: str = Path(..., description="User ID"),
     ) -> list[str]:
         """List all store keys in a user's mall."""
         mall = _get_mall_or_404(user_id)
-        return list(_dispatch_mapping_method(mall, '__iter__'))
+        return list(_dispatch_mapping_method(mall, "__iter__"))
 
     # Prepare store methods based on write/delete flags
     store_methods = {
@@ -14254,6 +14541,7 @@ def add_mall_access(
     def get_store(user_id: str, store_key: str) -> MutableMapping:
         mall = _get_mall_or_404(user_id)
         import logging
+
         logging.basicConfig(level=logging.INFO)
         logging.info(
             f"get_store: mall keys for user {user_id}: {list(mall.keys())}, requested store_key: {store_key}"
@@ -14264,7 +14552,10 @@ def add_mall_access(
             raise HTTPException(status_code=404, detail=f"Store not found: {store_key}")
 
     # Add store access endpoints (refactored: use user_id and store_key as separate path params)
-    def get_store_wrapper(user_id: str = Path(..., description="User ID"), store_key: str = Path(..., description="Store key")):
+    def get_store_wrapper(
+        user_id: str = Path(..., description="User ID"),
+        store_key: str = Path(..., description="Store key"),
+    ):
         return get_store(user_id, store_key)
 
     add_store_access(
@@ -14479,12 +14770,7 @@ class AppRunner:
 
 
 @contextmanager
-def run_app(
-    app: FastAPI,
-    *,
-    use_server: bool = False,
-    **kwargs
-):
+def run_app(app: FastAPI, *, use_server: bool = False, **kwargs):
     """
     Context manager for running a FastAPI app.
 
@@ -14615,7 +14901,7 @@ def quick_test(func, **kwargs):
 
     app = mk_app([func])
     with test_app(app) as client:
-        response = client.post(f'/{func.__name__}', json=kwargs)
+        response = client.post(f"/{func.__name__}", json=kwargs)
         response.raise_for_status()
         return response.json()
 
@@ -14652,6 +14938,7 @@ def failing_function(x: int) -> int:
 async def async_function(x: int) -> int:
     """An async function."""
     import asyncio
+
     await asyncio.sleep(0.1)
     return x + 10
 
@@ -14661,7 +14948,7 @@ class TestBasicAsync:
 
     def test_sync_execution(self):
         """Test that functions work normally without async flag."""
-        app = mk_app([slow_function], async_funcs=['slow_function'])
+        app = mk_app([slow_function], async_funcs=["slow_function"])
 
         with test_app(app) as client:
             response = client.post("/slow_function", json={"x": 5})
@@ -14670,7 +14957,7 @@ class TestBasicAsync:
 
     def test_async_execution(self):
         """Test async execution returns task ID."""
-        app = mk_app([slow_function], async_funcs=['slow_function'])
+        app = mk_app([slow_function], async_funcs=["slow_function"])
 
         with test_app(app) as client:
             # Request async execution
@@ -14682,7 +14969,7 @@ class TestBasicAsync:
 
     def test_task_status(self):
         """Test checking task status."""
-        app = mk_app([slow_function], async_funcs=['slow_function'])
+        app = mk_app([slow_function], async_funcs=["slow_function"])
 
         with test_app(app) as client:
             # Submit task
@@ -14698,7 +14985,7 @@ class TestBasicAsync:
 
     def test_task_result_wait(self):
         """Test waiting for task result."""
-        app = mk_app([slow_function], async_funcs=['slow_function'])
+        app = mk_app([slow_function], async_funcs=["slow_function"])
 
         with test_app(app) as client:
             # Submit task
@@ -14706,9 +14993,7 @@ class TestBasicAsync:
             task_id = response.json()["task_id"]
 
             # Wait for result
-            response = client.get(
-                f"/tasks/{task_id}/result?wait=true&timeout=5"
-            )
+            response = client.get(f"/tasks/{task_id}/result?wait=true&timeout=5")
             assert response.status_code == 200
             result_data = response.json()
             assert result_data["status"] == "completed"
@@ -14716,7 +15001,7 @@ class TestBasicAsync:
 
     def test_task_not_found(self):
         """Test error when task doesn't exist."""
-        app = mk_app([slow_function], async_funcs=['slow_function'])
+        app = mk_app([slow_function], async_funcs=["slow_function"])
 
         with test_app(app) as client:
             response = client.get("/tasks/nonexistent/status")
@@ -14724,13 +15009,11 @@ class TestBasicAsync:
 
     def test_failed_task(self):
         """Test handling of failed tasks."""
-        app = mk_app([failing_function], async_funcs=['failing_function'])
+        app = mk_app([failing_function], async_funcs=["failing_function"])
 
         with test_app(app) as client:
             # Submit task that will fail
-            response = client.post(
-                "/failing_function?async=true", json={"x": 5}
-            )
+            response = client.post("/failing_function?async=true", json={"x": 5})
             task_id = response.json()["task_id"]
 
             # Wait for the task to process
@@ -14752,10 +15035,10 @@ class TestAsyncConfig:
 
     def test_always_async(self):
         """Test always async mode."""
-        config = TaskConfig(async_mode='always')
+        config = TaskConfig(async_mode="always")
         app = mk_app(
             [slow_function],
-            async_funcs=['slow_function'],
+            async_funcs=["slow_function"],
             async_config=config,
         )
 
@@ -14767,10 +15050,10 @@ class TestAsyncConfig:
 
     def test_header_mode(self):
         """Test header-based async mode."""
-        config = TaskConfig(async_mode='header', async_header='X-Async')
+        config = TaskConfig(async_mode="header", async_header="X-Async")
         app = mk_app(
             [slow_function],
-            async_funcs=['slow_function'],
+            async_funcs=["slow_function"],
             async_config=config,
         )
 
@@ -14794,7 +15077,7 @@ class TestAsyncConfig:
         config = TaskConfig(ttl=1)  # 1 second TTL
         app = mk_app(
             [slow_function],
-            async_funcs=['slow_function'],
+            async_funcs=["slow_function"],
             async_config=config,
         )
 
@@ -14825,7 +15108,7 @@ class TestAsyncFunction:
 
     def test_async_function_sync_mode(self):
         """Test async function in sync mode."""
-        app = mk_app([async_function], async_funcs=['async_function'])
+        app = mk_app([async_function], async_funcs=["async_function"])
 
         with test_app(app) as client:
             response = client.post("/async_function", json={"x": 5})
@@ -14834,7 +15117,7 @@ class TestAsyncFunction:
 
     def test_async_function_async_mode(self):
         """Test async function in async mode."""
-        app = mk_app([async_function], async_funcs=['async_function'])
+        app = mk_app([async_function], async_funcs=["async_function"])
 
         with test_app(app) as client:
             # Submit as task
@@ -14842,9 +15125,7 @@ class TestAsyncFunction:
             task_id = response.json()["task_id"]
 
             # Wait for result
-            response = client.get(
-                f"/tasks/{task_id}/result?wait=true&timeout=5"
-            )
+            response = client.get(f"/tasks/{task_id}/result?wait=true&timeout=5")
             assert response.status_code == 200
             assert response.json()["result"] == 15
 
@@ -14854,15 +15135,13 @@ class TestTaskManagement:
 
     def test_list_tasks(self):
         """Test listing all tasks."""
-        app = mk_app([slow_function], async_funcs=['slow_function'])
+        app = mk_app([slow_function], async_funcs=["slow_function"])
 
         with test_app(app) as client:
             # Create a few tasks
             task_ids = []
             for i in range(3):
-                response = client.post(
-                    "/slow_function?async=true", json={"x": i}
-                )
+                response = client.post("/slow_function?async=true", json={"x": i})
                 task_ids.append(response.json()["task_id"])
 
             # List tasks
@@ -14879,7 +15158,7 @@ class TestTaskManagement:
 
     def test_delete_task(self):
         """Test deleting a task."""
-        app = mk_app([slow_function], async_funcs=['slow_function'])
+        app = mk_app([slow_function], async_funcs=["slow_function"])
 
         with test_app(app) as client:
             # Create task
@@ -14896,7 +15175,7 @@ class TestTaskManagement:
 
     def test_get_complete_task_info(self):
         """Test getting complete task information."""
-        app = mk_app([slow_function], async_funcs=['slow_function'])
+        app = mk_app([slow_function], async_funcs=["slow_function"])
 
         with test_app(app) as client:
             # Create and complete task
@@ -14922,6 +15201,7 @@ class TestMultipleFunctions:
 
     def test_multiple_async_funcs(self):
         """Test multiple functions with async support."""
+
         def func_a(x: int) -> int:
             time.sleep(0.2)
             return x * 2
@@ -14932,7 +15212,7 @@ class TestMultipleFunctions:
 
         app = mk_app(
             [func_a, func_b],
-            async_funcs=['func_a', 'func_b'],
+            async_funcs=["func_a", "func_b"],
         )
 
         with test_app(app) as client:
@@ -14955,6 +15235,7 @@ class TestMultipleFunctions:
 
     def test_mixed_sync_async(self):
         """Test mixing sync and async functions."""
+
         def sync_func(x: int) -> int:
             return x + 1
 
@@ -14964,7 +15245,7 @@ class TestMultipleFunctions:
 
         app = mk_app(
             [sync_func, async_func],
-            async_funcs=['async_func'],  # Only async_func supports async
+            async_funcs=["async_func"],  # Only async_func supports async
         )
 
         with test_app(app) as client:
@@ -15136,7 +15417,7 @@ def test_input_transformation():
         return sum(data) * factor
 
     # Create ingress that converts string to list of ints
-    input_trans = mk_json_ingress({'data': lambda x: [int(i) for i in x.split(',')]})
+    input_trans = mk_json_ingress({"data": lambda x: [int(i) for i in x.split(",")]})
 
     app = mk_fastapi_app(
         {process: {"input_trans": input_trans}},
@@ -15501,63 +15782,63 @@ from qh.conventions import (
 def test_parse_function_name():
     """Test parsing function names."""
     # GET operations
-    result = parse_function_name('get_user')
-    assert result.verb == 'get'
-    assert result.resource == 'user'
+    result = parse_function_name("get_user")
+    assert result.verb == "get"
+    assert result.resource == "user"
     assert not result.is_collection_operation
 
     # List operations
-    result = parse_function_name('list_users')
-    assert result.verb == 'list'
-    assert result.resource == 'users'
+    result = parse_function_name("list_users")
+    assert result.verb == "list"
+    assert result.resource == "users"
     assert result.is_collection_operation
 
     # Create operations
-    result = parse_function_name('create_order')
-    assert result.verb == 'create'
-    assert result.resource == 'order'
+    result = parse_function_name("create_order")
+    assert result.verb == "create"
+    assert result.resource == "order"
     assert result.is_collection_operation
 
     # Update operations
-    result = parse_function_name('update_user')
-    assert result.verb == 'update'
-    assert result.resource == 'user'
+    result = parse_function_name("update_user")
+    assert result.verb == "update"
+    assert result.resource == "user"
 
     # Delete operations
-    result = parse_function_name('delete_item')
-    assert result.verb == 'delete'
-    assert result.resource == 'item'
+    result = parse_function_name("delete_item")
+    assert result.verb == "delete"
+    assert result.resource == "item"
 
 
 def test_infer_http_method():
     """Test HTTP method inference."""
-    assert infer_http_method('get_user') == 'GET'
-    assert infer_http_method('list_users') == 'GET'
-    assert infer_http_method('fetch_data') == 'GET'
+    assert infer_http_method("get_user") == "GET"
+    assert infer_http_method("list_users") == "GET"
+    assert infer_http_method("fetch_data") == "GET"
 
-    assert infer_http_method('create_user') == 'POST'
-    assert infer_http_method('add_item') == 'POST'
+    assert infer_http_method("create_user") == "POST"
+    assert infer_http_method("add_item") == "POST"
 
-    assert infer_http_method('update_user') == 'PUT'
-    assert infer_http_method('modify_settings') == 'PUT'
+    assert infer_http_method("update_user") == "PUT"
+    assert infer_http_method("modify_settings") == "PUT"
 
-    assert infer_http_method('patch_profile') == 'PATCH'
+    assert infer_http_method("patch_profile") == "PATCH"
 
-    assert infer_http_method('delete_user') == 'DELETE'
-    assert infer_http_method('remove_item') == 'DELETE'
+    assert infer_http_method("delete_user") == "DELETE"
+    assert infer_http_method("remove_item") == "DELETE"
 
 
 def test_singularize_pluralize():
     """Test word singularization and pluralization."""
-    assert singularize('users') == 'user'
-    assert singularize('orders') == 'order'
-    assert singularize('categories') == 'category'
-    assert singularize('buses') == 'bus'
+    assert singularize("users") == "user"
+    assert singularize("orders") == "order"
+    assert singularize("categories") == "category"
+    assert singularize("buses") == "bus"
 
-    assert pluralize('user') == 'users'
-    assert pluralize('order') == 'orders'
-    assert pluralize('category') == 'categories'
-    assert pluralize('bus') == 'buses'
+    assert pluralize("user") == "users"
+    assert pluralize("order") == "orders"
+    assert pluralize("category") == "categories"
+    assert pluralize("bus") == "buses"
 
 
 def test_infer_path():
@@ -15567,31 +15848,31 @@ def test_infer_path():
         pass
 
     path = infer_path_from_function(get_user)
-    assert path == '/users/{user_id}'
+    assert path == "/users/{user_id}"
 
     def list_users():
         pass
 
     path = infer_path_from_function(list_users)
-    assert path == '/users'
+    assert path == "/users"
 
     def create_user(name: str):
         pass
 
     path = infer_path_from_function(create_user)
-    assert path == '/users'
+    assert path == "/users"
 
     def update_user(user_id: str, name: str):
         pass
 
     path = infer_path_from_function(update_user)
-    assert path == '/users/{user_id}'
+    assert path == "/users/{user_id}"
 
     def delete_order(order_id: str):
         pass
 
     path = infer_path_from_function(delete_order)
-    assert path == '/orders/{order_id}'
+    assert path == "/orders/{order_id}"
 
 
 def test_conventions_in_mk_app():
@@ -15599,93 +15880,96 @@ def test_conventions_in_mk_app():
 
     def get_user(user_id: str) -> dict:
         """Get a user by ID."""
-        return {'user_id': user_id, 'name': 'Test User'}
+        return {"user_id": user_id, "name": "Test User"}
 
     def list_users() -> list:
         """List all users."""
-        return [{'user_id': '1', 'name': 'User 1'}]
+        return [{"user_id": "1", "name": "User 1"}]
 
     def create_user(name: str) -> dict:
         """Create a new user."""
-        return {'user_id': '123', 'name': name}
+        return {"user_id": "123", "name": name}
 
     # Create app with conventions
     app = mk_app([get_user, list_users, create_user], use_conventions=True)
 
     # Check routes
     routes = inspect_routes(app)
-    app_routes = [r for r in routes if not r['path'].startswith('/docs') and not r['path'].startswith('/openapi')]
+    app_routes = [
+        r
+        for r in routes
+        if not r["path"].startswith("/docs") and not r["path"].startswith("/openapi")
+    ]
 
     # Find specific routes by name
-    get_user_route = next((r for r in app_routes if r['name'] == 'get_user'), None)
-    list_users_route = next((r for r in app_routes if r['name'] == 'list_users'), None)
-    create_user_route = next((r for r in app_routes if r['name'] == 'create_user'), None)
+    get_user_route = next((r for r in app_routes if r["name"] == "get_user"), None)
+    list_users_route = next((r for r in app_routes if r["name"] == "list_users"), None)
+    create_user_route = next(
+        (r for r in app_routes if r["name"] == "create_user"), None
+    )
 
     # get_user should be GET /users/{user_id}
     assert get_user_route is not None
-    assert get_user_route['path'] == '/users/{user_id}'
-    assert 'GET' in get_user_route['methods']
+    assert get_user_route["path"] == "/users/{user_id}"
+    assert "GET" in get_user_route["methods"]
 
     # list_users should be GET /users
     assert list_users_route is not None
-    assert list_users_route['path'] == '/users'
-    assert 'GET' in list_users_route['methods']
+    assert list_users_route["path"] == "/users"
+    assert "GET" in list_users_route["methods"]
 
     # create_user should be POST /users
     assert create_user_route is not None
-    assert create_user_route['path'] == '/users'
-    assert 'POST' in create_user_route['methods']
+    assert create_user_route["path"] == "/users"
+    assert "POST" in create_user_route["methods"]
 
 
 def test_conventions_with_client():
     """Test convention-based routes with actual requests."""
 
     def get_user(user_id: str) -> dict:
-        return {'user_id': user_id, 'name': 'Test User'}
+        return {"user_id": user_id, "name": "Test User"}
 
     def list_users(limit: int = 10) -> list:
-        return [{'user_id': str(i)} for i in range(limit)]
+        return [{"user_id": str(i)} for i in range(limit)]
 
     def create_user(name: str, email: str) -> dict:
-        return {'user_id': '123', 'name': name, 'email': email}
+        return {"user_id": "123", "name": name, "email": email}
 
     app = mk_app([get_user, list_users, create_user], use_conventions=True)
     client = TestClient(app)
 
     # Test GET /users/{user_id}
-    response = client.get('/users/42')
+    response = client.get("/users/42")
     assert response.status_code == 200
-    assert response.json()['user_id'] == '42'
+    assert response.json()["user_id"] == "42"
 
     # Test GET /users (list)
-    response = client.get('/users', params={'limit': 5})
+    response = client.get("/users", params={"limit": 5})
     assert response.status_code == 200
     assert len(response.json()) == 5
 
     # Test POST /users (create)
-    response = client.post('/users', json={'name': 'John', 'email': 'john@example.com'})
+    response = client.post("/users", json={"name": "John", "email": "john@example.com"})
     assert response.status_code == 200
-    assert response.json()['name'] == 'John'
+    assert response.json()["name"] == "John"
 
 
 def test_conventions_override():
     """Test that explicit config overrides conventions."""
 
     def get_user(user_id: str) -> dict:
-        return {'user_id': user_id}
+        return {"user_id": user_id}
 
     # Use conventions but override path
-    app = mk_app(
-        {get_user: {'path': '/custom/user/{user_id}'}},
-        use_conventions=True
-    )
+    app = mk_app({get_user: {"path": "/custom/user/{user_id}"}}, use_conventions=True)
 
     routes = inspect_routes(app)
-    route_paths = [r['path'] for r in routes]
+    route_paths = [r["path"] for r in routes]
 
     # Should use custom path, not conventional path
-    assert '/custom/user/{user_id}' in route_paths
-    assert '/users/{user_id}' not in route_paths
+    assert "/custom/user/{user_id}" in route_paths
+    assert "/users/{user_id}" not in route_paths
 
 
 def test_crud_operations():
@@ -15694,65 +15978,65 @@ def test_crud_operations():
     users_db = {}
 
     def get_user(user_id: str) -> dict:
-        return users_db.get(user_id, {'error': 'not found'})
+        return users_db.get(user_id, {"error": "not found"})
 
     def list_users() -> list:
         return list(users_db.values())
 
     def create_user(user_id: str, name: str) -> dict:
-        user = {'user_id': user_id, 'name': name}
+        user = {"user_id": user_id, "name": name}
         users_db[user_id] = user
         return user
 
     def update_user(user_id: str, name: str) -> dict:
         if user_id in users_db:
-            users_db[user_id]['name'] = name
+            users_db[user_id]["name"] = name
             return users_db[user_id]
-        return {'error': 'not found'}
+        return {"error": "not found"}
 
     def delete_user(user_id: str) -> dict:
         if user_id in users_db:
             user = users_db.pop(user_id)
-            return {'deleted': user}
-        return {'error': 'not found'}
+            return {"deleted": user}
+        return {"error": "not found"}
 
     app = mk_app(
         [get_user, list_users, create_user, update_user, delete_user],
-        use_conventions=True
+        use_conventions=True,
     )
 
     client = TestClient(app)
 
     # Create
-    response = client.post('/users', json={'user_id': '1', 'name': 'Alice'})
+    response = client.post("/users", json={"user_id": "1", "name": "Alice"})
     assert response.status_code == 200
 
     # Read (get)
-    response = client.get('/users/1')
+    response = client.get("/users/1")
     assert response.status_code == 200
-    assert response.json()['name'] == 'Alice'
+    assert response.json()["name"] == "Alice"
 
     # Update
-    response = client.put('/users/1', json={'name': 'Alice Updated'})
+    response = client.put("/users/1", json={"name": "Alice Updated"})
     assert response.status_code == 200
-    assert response.json()['name'] == 'Alice Updated'
+    assert response.json()["name"] == "Alice Updated"
 
     # List
-    response = client.get('/users')
+    response = client.get("/users")
     assert response.status_code == 200
     assert len(response.json()) == 1
 
     # Delete
-    response = client.delete('/users/1')
+    response = client.delete("/users/1")
     assert response.status_code == 200
 
     # Verify deleted
-    response = client.get('/users')
+    response = client.get("/users")
     assert len(response.json()) == 0
 
 
-if __name__ == '__main__':
-    pytest.main([__file__, '-v'])
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])
 ```
 
 ## qh/tests/test_core.py
@@ -15767,12 +16051,12 @@ import asyncio
 
 
 # Sample functions for testing
-def sync_greeter(greeting: str, name: str = 'world') -> str:
+def sync_greeter(greeting: str, name: str = "world") -> str:
     """A synchronous greeter function."""
     return f"{greeting}, {name}!"
 
 
-async def async_greeter(greeting: str, name: str = 'world') -> str:
+async def async_greeter(greeting: str, name: str = "world") -> str:
     """An asynchronous greeter function."""
     await asyncio.sleep(0.1)  # Simulate async operation
     return f"{greeting}, {name}!"
@@ -16086,8 +16370,8 @@ class TestTypeScriptClientGeneration:
         def analyze(numbers: list) -> dict:
             """Analyze a list of numbers."""
             return {
-                'count': len(numbers),
-                'sum': sum(numbers),
+                "count": len(numbers),
+                "sum": sum(numbers),
             }
 
         app = mk_app([analyze])
@@ -16103,7 +16387,7 @@ class TestTypeScriptClientGeneration:
         """Test TypeScript client with convention-based routing."""
 
         def get_user(user_id: str) -> dict:
-            return {'user_id': user_id, 'name': 'Test User'}
+            return {"user_id": user_id, "name": "Test User"}
 
         app = mk_app([get_user], use_conventions=True)
         spec = export_openapi(app, include_python_metadata=True)
@@ -16154,7 +16438,7 @@ class TestCodeQuality:
         """Test that generated code has valid syntax structure."""
 
         def test_func(a: int, b: str, c: bool) -> dict:
-            return {'a': a, 'b': b, 'c': c}
+            return {"a": a, "b": b, "c": c}
 
         app = mk_app([test_func])
         spec = export_openapi(app, include_python_metadata=True)
@@ -16174,8 +16458,8 @@ class TestCodeQuality:
             assert "return " in code
 
 
-if __name__ == '__main__':
-    pytest.main([__file__, '-v'])
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])
 ```
 
 ## qh/tests/test_mk_app.py
@@ -16202,7 +16486,7 @@ def test_simple_function():
     client = TestClient(app)
 
     # Test the endpoint
-    response = client.post('/add', json={'x': 3, 'y': 5})
+    response = client.post("/add", json={"x": 3, "y": 5})
     assert response.status_code == 200
     assert response.json() == 8
 
@@ -16217,12 +16501,12 @@ def test_single_function():
     client = TestClient(app)
 
     # Test with default
-    response = client.post('/greet', json={})
+    response = client.post("/greet", json={})
     assert response.status_code == 200
     assert response.json() == "Hello, World!"
 
     # Test with parameter
-    response = client.post('/greet', json={'name': 'qh'})
+    response = client.post("/greet", json={"name": "qh"})
     assert response.status_code == 200
     assert response.json() == "Hello, qh!"
 
@@ -16243,13 +16527,13 @@ def test_multiple_functions():
     client = TestClient(app)
 
     # Test all endpoints
-    response = client.post('/add', json={'x': 3, 'y': 5})
+    response = client.post("/add", json={"x": 3, "y": 5})
     assert response.json() == 8
 
-    response = client.post('/multiply', json={'x': 3, 'y': 5})
+    response = client.post("/multiply", json={"x": 3, "y": 5})
     assert response.json() == 15
 
-    response = client.post('/greet', json={'name': 'qh'})
+    response = client.post("/greet", json={"name": "qh"})
     assert response.json() == "Hello, qh!"
 
 
@@ -16260,20 +16544,20 @@ def test_with_app_config():
         return x + y
 
     config = AppConfig(
-        path_prefix='/api',
-        default_methods=['GET', 'POST'],
+        path_prefix="/api",
+        default_methods=["GET", "POST"],
     )
 
     app = mk_app([add], config=config)
     client = TestClient(app)
 
     # Test POST method (GET with JSON body not standard HTTP)
-    response = client.post('/api/add', json={'x': 3, 'y': 5})
+    response = client.post("/api/add", json={"x": 3, "y": 5})
     assert response.status_code == 200
     assert response.json() == 8
 
     # Verify path prefix is applied
-    assert '/api/add' in [r['path'] for r in inspect_routes(app)]
+    assert "/api/add" in [r["path"] for r in inspect_routes(app)]
 
 
 def test_with_route_config():
@@ -16282,13 +16566,15 @@ def test_with_route_config():
     def add(x: int, y: int) -> int:
         return x + y
 
-    app = mk_app({
-        add: {'path': '/calculate/add', 'methods': ['POST']},
-    })
+    app = mk_app(
+        {
+            add: {"path": "/calculate/add", "methods": ["POST"]},
+        }
+    )
     client = TestClient(app)
 
     # Test custom path
-    response = client.post('/calculate/add', json={'x': 3, 'y': 5})
+    response = client.post("/calculate/add", json={"x": 3, "y": 5})
     assert response.status_code == 200
     assert response.json() == 8
 
@@ -16299,22 +16585,24 @@ def test_with_route_config_object():
     def add(x: int, y: int) -> int:
         return x + y
 
-    app = mk_app({
-        add: RouteConfig(
-            path='/math/add',
-            methods=['POST', 'PUT'],
-            summary='Add two integers',
-        ),
-    })
+    app = mk_app(
+        {
+            add: RouteConfig(
+                path="/math/add",
+                methods=["POST", "PUT"],
+                summary="Add two integers",
+            ),
+        }
+    )
     client = TestClient(app)
 
     # Test POST
-    response = client.post('/math/add', json={'x': 3, 'y': 5})
+    response = client.post("/math/add", json={"x": 3, "y": 5})
     assert response.status_code == 200
     assert response.json() == 8
 
     # Test PUT
-    response = client.put('/math/add', json={'x': 3, 'y': 5})
+    response = client.put("/math/add", json={"x": 3, "y": 5})
     assert response.status_code == 200
     assert response.json() == 8
 
@@ -16329,9 +16617,9 @@ def test_missing_required_param():
     client = TestClient(app)
 
     # Missing parameter
-    response = client.post('/add', json={'x': 3})
+    response = client.post("/add", json={"x": 3})
     assert response.status_code == 422
-    assert 'required parameter' in response.json()['detail'].lower()
+    assert "required parameter" in response.json()["detail"].lower()
 
 
 def test_docstring_extraction():
@@ -16349,7 +16637,7 @@ def test_docstring_extraction():
 
     # Check OpenAPI schema
     openapi = app.openapi()
-    assert 'Add two numbers together.' in openapi['paths']['/add']['post']['summary']
+    assert "Add two numbers together." in openapi["paths"]["/add"]["post"]["summary"]
 
 
 def test_inspect_routes():
@@ -16365,26 +16653,26 @@ def test_inspect_routes():
     routes = inspect_routes(app)
 
     # Check we have the routes (plus OpenAPI routes)
-    route_paths = [r['path'] for r in routes]
-    assert '/add' in route_paths
-    assert '/multiply' in route_paths
+    route_paths = [r["path"] for r in routes]
+    assert "/add" in route_paths
+    assert "/multiply" in route_paths
 
 
 def test_dict_return():
     """Test returning dictionaries."""
 
     def get_user(user_id: str) -> dict:
-        return {'user_id': user_id, 'name': 'Test User', 'active': True}
+        return {"user_id": user_id, "name": "Test User", "active": True}
 
     app = mk_app([get_user])
     client = TestClient(app)
 
-    response = client.post('/get_user', json={'user_id': '123'})
+    response = client.post("/get_user", json={"user_id": "123"})
     assert response.status_code == 200
     assert response.json() == {
-        'user_id': '123',
-        'name': 'Test User',
-        'active': True,
+        "user_id": "123",
+        "name": "Test User",
+        "active": True,
     }
 
 
@@ -16397,7 +16685,7 @@ def test_list_return():
     app = mk_app([get_numbers])
     client = TestClient(app)
 
-    response = client.post('/get_numbers', json={'count': 5})
+    response = client.post("/get_numbers", json={"count": 5})
     assert response.status_code == 200
     assert response.json() == [0, 1, 2, 3, 4]
 
@@ -16411,13 +16699,13 @@ def test_none_config():
     app = mk_app({add: None})
     client = TestClient(app)
 
-    response = client.post('/add', json={'x': 3, 'y': 5})
+    response = client.post("/add", json={"x": 3, "y": 5})
     assert response.status_code == 200
     assert response.json() == 8
 
 
-if __name__ == '__main__':
-    pytest.main([__file__, '-v'])
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])
 ```
 
 ## qh/tests/test_openapi_client.py
@@ -16452,10 +16740,10 @@ class TestEnhancedOpenAPI:
         spec = export_openapi(app)
 
         # Check basic structure
-        assert 'openapi' in spec
-        assert 'paths' in spec
-        assert '/add' in spec['paths']
-        assert 'post' in spec['paths']['/add']
+        assert "openapi" in spec
+        assert "paths" in spec
+        assert "/add" in spec["paths"]
+        assert "post" in spec["paths"]["/add"]
 
     def test_python_signature_metadata(self):
         """Test x-python-signature extension is added."""
@@ -16468,28 +16756,28 @@ class TestEnhancedOpenAPI:
         spec = export_openapi(app, include_python_metadata=True)
 
         # Check x-python-signature
-        operation = spec['paths']['/add']['post']
-        assert 'x-python-signature' in operation
+        operation = spec["paths"]["/add"]["post"]
+        assert "x-python-signature" in operation
 
-        sig = operation['x-python-signature']
-        assert sig['name'] == 'add'
-        assert sig['return_type'] == 'int'
-        assert sig['docstring'] == 'Add two numbers.'
+        sig = operation["x-python-signature"]
+        assert sig["name"] == "add"
+        assert sig["return_type"] == "int"
+        assert sig["docstring"] == "Add two numbers."
 
         # Check parameters
-        params = sig['parameters']
+        params = sig["parameters"]
         assert len(params) == 2
 
         # Check x parameter
-        x_param = next(p for p in params if p['name'] == 'x')
-        assert x_param['type'] == 'int'
-        assert x_param['required'] is True
+        x_param = next(p for p in params if p["name"] == "x")
+        assert x_param["type"] == "int"
+        assert x_param["required"] is True
 
         # Check y parameter with default
-        y_param = next(p for p in params if p['name'] == 'y')
-        assert y_param['type'] == 'int'
-        assert y_param['required'] is False
-        assert y_param['default'] == 10
+        y_param = next(p for p in params if p["name"] == "y")
+        assert y_param["type"] == "int"
+        assert y_param["required"] is False
+        assert y_param["default"] == 10
 
     def test_optional_parameters_in_signature(self):
         """Test that Optional parameters are handled correctly."""
@@ -16503,12 +16791,12 @@ class TestEnhancedOpenAPI:
         app = mk_app([greet])
         spec = export_openapi(app, include_python_metadata=True)
 
-        sig = spec['paths']['/greet']['post']['x-python-signature']
-        params = sig['parameters']
+        sig = spec["paths"]["/greet"]["post"]["x-python-signature"]
+        params = sig["parameters"]
 
-        title_param = next(p for p in params if p['name'] == 'title')
-        assert 'Optional' in title_param['type']
-        assert title_param['required'] is False
+        title_param = next(p for p in params if p["name"] == "title")
+        assert "Optional" in title_param["type"]
+        assert title_param["required"] is False
 
     def test_examples_generation(self):
         """Test that examples are generated for requests."""
@@ -16520,7 +16808,7 @@ class TestEnhancedOpenAPI:
         spec = export_openapi(app, include_examples=True)
 
         # Check examples exist (may not be in requestBody if FastAPI doesn't create it)
-        operation = spec['paths']['/add']['post']
+        operation = spec["paths"]["/add"]["post"]
         # Examples might be added if requestBody exists
         # For now, just verify the export doesn't crash
         assert operation is not None
@@ -16541,13 +16829,13 @@ class TestEnhancedOpenAPI:
         spec = export_openapi(app, include_python_metadata=True)
 
         # Check all functions are present
-        assert '/add' in spec['paths']
-        assert '/subtract' in spec['paths']
-        assert '/multiply' in spec['paths']
+        assert "/add" in spec["paths"]
+        assert "/subtract" in spec["paths"]
+        assert "/multiply" in spec["paths"]
 
         # Check all have signatures
-        for path in ['/add', '/subtract', '/multiply']:
-            assert 'x-python-signature' in spec['paths'][path]['post']
+        for path in ["/add", "/subtract", "/multiply"]:
+            assert "x-python-signature" in spec["paths"][path]["post"]
 
 
 class TestClientGeneration:
@@ -16563,7 +16851,7 @@ class TestClientGeneration:
         client = mk_client_from_app(app)
 
         # Client should have add function
-        assert hasattr(client, 'add')
+        assert hasattr(client, "add")
 
         # Test calling the function
         result = client.add(x=3, y=5)
@@ -16598,8 +16886,8 @@ class TestClientGeneration:
         app = mk_app([add, multiply])
         client = mk_client_from_app(app)
 
-        assert hasattr(client, 'add')
-        assert hasattr(client, 'multiply')
+        assert hasattr(client, "add")
+        assert hasattr(client, "multiply")
 
         assert client.add(x=3, y=5) == 8
         assert client.multiply(x=3, y=5) == 15
@@ -16608,17 +16896,17 @@ class TestClientGeneration:
         """Test client generation with convention-based routing."""
 
         def get_user(user_id: str) -> dict:
-            return {'user_id': user_id, 'name': 'Test User'}
+            return {"user_id": user_id, "name": "Test User"}
 
         def list_users(limit: int = 10) -> list:
-            return [{'user_id': str(i), 'name': f'User {i}'} for i in range(limit)]
+            return [{"user_id": str(i), "name": f"User {i}"} for i in range(limit)]
 
         app = mk_app([get_user, list_users], use_conventions=True)
         client = mk_client_from_app(app)
 
         # Test get_user (path param)
-        result = client.get_user(user_id='123')
-        assert result['user_id'] == '123'
+        result = client.get_user(user_id="123")
+        assert result["user_id"] == "123"
 
         # Test list_users (query param)
         result = client.list_users(limit=5)
@@ -16638,7 +16926,7 @@ class TestClientGeneration:
 
         # Note: This test requires a running server or TestClient wrapper
         # For now, just verify client creation works
-        assert hasattr(client, 'add')
+        assert hasattr(client, "add")
 
     def test_client_error_handling(self):
         """Test that client properly handles errors."""
@@ -16707,9 +16995,9 @@ class TestRoundTripWithClient:
         def analyze(numbers: list) -> dict:
             """Analyze a list of numbers."""
             return {
-                'count': len(numbers),
-                'sum': sum(numbers),
-                'mean': sum(numbers) / len(numbers) if numbers else 0,
+                "count": len(numbers),
+                "sum": sum(numbers),
+                "mean": sum(numbers) / len(numbers) if numbers else 0,
             }
 
         original_result = analyze([1, 2, 3, 4, 5])
@@ -16731,11 +17019,11 @@ class TestRoundTripWithClient:
                 self.y = y
 
             def to_dict(self):
-                return {'x': self.x, 'y': self.y}
+                return {"x": self.x, "y": self.y}
 
             @classmethod
             def from_dict(cls, data):
-                return cls(data['x'], data['y'])
+                return cls(data["x"], data["y"])
 
         def create_point(x: float, y: float) -> Point:
             return Point(x, y)
@@ -16744,7 +17032,7 @@ class TestRoundTripWithClient:
         client = mk_client_from_app(app)
 
         result = client.create_point(x=3.0, y=4.0)
-        assert result == {'x': 3.0, 'y': 4.0}
+        assert result == {"x": 3.0, "y": 4.0}
 
     def test_signature_preservation(self):
         """Test that client functions preserve function metadata."""
@@ -16757,7 +17045,7 @@ class TestRoundTripWithClient:
         client = mk_client_from_app(app)
 
         # Check function name
-        assert client.add.__name__ == 'add'
+        assert client.add.__name__ == "add"
 
         # Check docstring
         assert client.add.__doc__ is not None
@@ -16782,8 +17070,8 @@ class TestRoundTripWithClient:
         assert client.multiply(x=10, y=3) == 30
 
 
-if __name__ == '__main__':
-    pytest.main([__file__, '-v'])
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])
 ```
 
 ## qh/tests/test_round_trip.py
@@ -16815,21 +17103,23 @@ def make_client_function(app, func_name: str, client: TestClient) -> Callable:
     """
     # Find the route for this function
     from qh import inspect_routes
+
     routes = inspect_routes(app)
-    route = next((r for r in routes if r['name'] == func_name), None)
+    route = next((r for r in routes if r["name"] == func_name), None)
 
     if not route:
         raise ValueError(f"No route found for function: {func_name}")
 
-    path = route['path']
-    methods = route['methods']
-    method = methods[0] if methods else 'POST'
+    path = route["path"]
+    methods = route["methods"]
+    method = methods[0] if methods else "POST"
 
     def client_func(**kwargs):
         """Client-side function that makes HTTP request."""
         # Extract path parameters
         import re
-        path_params = re.findall(r'\{(\w+)\}', path)
+
+        path_params = re.findall(r"\{(\w+)\}", path)
 
         # Build the actual path
         actual_path = path
@@ -16838,19 +17128,19 @@ def make_client_function(app, func_name: str, client: TestClient) -> Callable:
         for key, value in kwargs.items():
             if key in path_params:
                 # Replace in path
-                actual_path = actual_path.replace(f'{{{key}}}', str(value))
+                actual_path = actual_path.replace(f"{{{key}}}", str(value))
             else:
                 # Add to request data
                 request_data[key] = value
 
         # Make the HTTP request
-        if method == 'GET':
+        if method == "GET":
             response = client.get(actual_path, params=request_data)
-        elif method == 'POST':
+        elif method == "POST":
             response = client.post(actual_path, json=request_data)
-        elif method == 'PUT':
+        elif method == "PUT":
             response = client.put(actual_path, json=request_data)
-        elif method == 'DELETE':
+        elif method == "DELETE":
             response = client.delete(actual_path)
         else:
             raise ValueError(f"Unsupported method: {method}")
@@ -16877,7 +17167,7 @@ class TestRoundTrip:
         client = TestClient(app)
 
         # Create client function
-        client_add = make_client_function(app, 'add', client)
+        client_add = make_client_function(app, "add", client)
 
         # Test round trip
         result = client_add(x=3, y=5)
@@ -16893,23 +17183,20 @@ class TestRoundTrip:
         def process_data(data: dict, items: list) -> dict:
             """Process some data."""
             return {
-                'data_keys': list(data.keys()),
-                'items_count': len(items),
-                'combined': {**data, 'items': items}
+                "data_keys": list(data.keys()),
+                "items_count": len(items),
+                "combined": {**data, "items": items},
             }
 
         app = mk_app([process_data])
         client = TestClient(app)
-        client_func = make_client_function(app, 'process_data', client)
+        client_func = make_client_function(app, "process_data", client)
 
-        result = client_func(
-            data={'a': 1, 'b': 2},
-            items=[1, 2, 3]
-        )
+        result = client_func(data={"a": 1, "b": 2}, items=[1, 2, 3])
 
-        assert result['data_keys'] == ['a', 'b']
-        assert result['items_count'] == 3
-        assert result['combined']['items'] == [1, 2, 3]
+        assert result["data_keys"] == ["a", "b"]
+        assert result["items_count"] == 3
+        assert result["combined"]["items"] == [1, 2, 3]
 
     def test_optional_parameters(self):
         """Test round trip with optional parameters."""
@@ -16920,7 +17207,7 @@ class TestRoundTrip:
 
         app = mk_app([greet])
         client = TestClient(app)
-        client_func = make_client_function(app, 'greet', client)
+        client_func = make_client_function(app, "greet", client)
 
         # With default
         result = client_func(name="Smith")
@@ -16936,20 +17223,18 @@ class TestRoundTrip:
         def get_item(item_id: str, detail_level: int = 1) -> dict:
             """Get an item by ID."""
             return {
-                'item_id': item_id,
-                'detail_level': detail_level,
-                'name': f'Item {item_id}'
+                "item_id": item_id,
+                "detail_level": detail_level,
+                "name": f"Item {item_id}",
             }
 
-        app = mk_app({
-            get_item: {'path': '/items/{item_id}', 'methods': ['GET']}
-        })
+        app = mk_app({get_item: {"path": "/items/{item_id}", "methods": ["GET"]}})
         client = TestClient(app)
-        client_func = make_client_function(app, 'get_item', client)
+        client_func = make_client_function(app, "get_item", client)
 
-        result = client_func(item_id='42', detail_level=2)
-        assert result['item_id'] == '42'
-        assert result['detail_level'] == 2
+        result = client_func(item_id="42", detail_level=2)
+        assert result["item_id"] == "42"
+        assert result["detail_level"] == 2
 
     def test_custom_type_round_trip(self):
         """Test round trip with custom types."""
@@ -16961,11 +17246,11 @@ class TestRoundTrip:
                 self.y = y
 
             def to_dict(self):
-                return {'x': self.x, 'y': self.y}
+                return {"x": self.x, "y": self.y}
 
             @classmethod
             def from_dict(cls, data):
-                return cls(data['x'], data['y'])
+                return cls(data["x"], data["y"])
 
         def create_point(x: float, y: float) -> Point:
             """Create a point."""
@@ -16973,19 +17258,19 @@ class TestRoundTrip:
 
         def distance(point: Point) -> float:
             """Calculate distance from origin."""
-            return (point.x ** 2 + point.y ** 2) ** 0.5
+            return (point.x**2 + point.y**2) ** 0.5
 
         app = mk_app([create_point, distance])
         client = TestClient(app)
 
         # Test create_point
-        client_create = make_client_function(app, 'create_point', client)
+        client_create = make_client_function(app, "create_point", client)
         result = client_create(x=3.0, y=4.0)
-        assert result == {'x': 3.0, 'y': 4.0}
+        assert result == {"x": 3.0, "y": 4.0}
 
         # Test distance (takes Point as input)
-        client_distance = make_client_function(app, 'distance', client)
-        result = client_distance(point={'x': 3.0, 'y': 4.0})
+        client_distance = make_client_function(app, "distance", client)
+        result = client_distance(point={"x": 3.0, "y": 4.0})
         assert result == 5.0
 
     def test_conventions_round_trip(self):
@@ -16994,29 +17279,26 @@ class TestRoundTrip:
         def get_user(user_id: str) -> dict:
             """Get a user."""
             return {
-                'user_id': user_id,
-                'name': 'Test User',
-                'email': f'user{user_id}@example.com'
+                "user_id": user_id,
+                "name": "Test User",
+                "email": f"user{user_id}@example.com",
             }
 
         def list_users(limit: int = 10) -> list:
             """List users."""
-            return [
-                {'user_id': str(i), 'name': f'User {i}'}
-                for i in range(limit)
-            ]
+            return [{"user_id": str(i), "name": f"User {i}"} for i in range(limit)]
 
         app = mk_app([get_user, list_users], use_conventions=True)
         client = TestClient(app)
 
         # Test get_user (GET with path param)
-        client_get = make_client_function(app, 'get_user', client)
-        result = client_get(user_id='42')
-        assert result['user_id'] == '42'
-        assert result['name'] == 'Test User'
+        client_get = make_client_function(app, "get_user", client)
+        result = client_get(user_id="42")
+        assert result["user_id"] == "42"
+        assert result["name"] == "Test User"
 
         # Test list_users (GET with query param)
-        client_list = make_client_function(app, 'list_users', client)
+        client_list = make_client_function(app, "list_users", client)
         result = client_list(limit=5)
         assert len(result) == 5
 
@@ -17031,7 +17313,7 @@ class TestRoundTrip:
 
         app = mk_app([divide])
         client = TestClient(app)
-        client_func = make_client_function(app, 'divide', client)
+        client_func = make_client_function(app, "divide", client)
 
         # Normal operation
         result = client_func(x=10.0, y=2.0)
@@ -17052,7 +17334,7 @@ class TestRoundTrip:
 
             app = mk_app([multiply_array])
             client = TestClient(app)
-            client_func = make_client_function(app, 'multiply_array', client)
+            client_func = make_client_function(app, "multiply_array", client)
 
             result = client_func(data=[1, 2, 3, 4], factor=2.0)
             assert result == [2, 4, 6, 8]
@@ -17066,54 +17348,56 @@ class TestRoundTrip:
         def analyze(numbers: list) -> dict:
             """Analyze a list of numbers."""
             return {
-                'count': len(numbers),
-                'sum': sum(numbers),
-                'mean': sum(numbers) / len(numbers) if numbers else 0,
-                'min': min(numbers) if numbers else None,
-                'max': max(numbers) if numbers else None,
+                "count": len(numbers),
+                "sum": sum(numbers),
+                "mean": sum(numbers) / len(numbers) if numbers else 0,
+                "min": min(numbers) if numbers else None,
+                "max": max(numbers) if numbers else None,
             }
 
         app = mk_app([analyze])
         client = TestClient(app)
-        client_func = make_client_function(app, 'analyze', client)
+        client_func = make_client_function(app, "analyze", client)
 
         result = client_func(numbers=[1, 2, 3, 4, 5])
-        assert result['count'] == 5
-        assert result['sum'] == 15
-        assert result['mean'] == 3.0
-        assert result['min'] == 1
-        assert result['max'] == 5
+        assert result["count"] == 5
+        assert result["sum"] == 15
+        assert result["mean"] == 3.0
+        assert result["min"] == 1
+        assert result["max"] == 5
 
     def test_nested_data_structures(self):
         """Test round trip with nested data structures."""
 
         def process_order(order: dict) -> dict:
             """Process an order with nested items."""
-            total = sum(item['price'] * item['quantity'] for item in order['items'])
+            total = sum(item["price"] * item["quantity"] for item in order["items"])
             return {
-                'order_id': order['order_id'],
-                'customer': order['customer'],
-                'total': total,
-                'item_count': len(order['items'])
+                "order_id": order["order_id"],
+                "customer": order["customer"],
+                "total": total,
+                "item_count": len(order["items"]),
             }
 
         app = mk_app([process_order])
         client = TestClient(app)
-        client_func = make_client_function(app, 'process_order', client)
+        client_func = make_client_function(app, "process_order", client)
 
-        result = client_func(order={
-            'order_id': '123',
-            'customer': 'John Doe',
-            'items': [
-                {'name': 'Widget', 'price': 10.0, 'quantity': 2},
-                {'name': 'Gadget', 'price': 15.0, 'quantity': 1},
-            ]
-        })
+        result = client_func(
+            order={
+                "order_id": "123",
+                "customer": "John Doe",
+                "items": [
+                    {"name": "Widget", "price": 10.0, "quantity": 2},
+                    {"name": "Gadget", "price": 15.0, "quantity": 1},
+                ],
+            }
+        )
 
-        assert result['order_id'] == '123'
-        assert result['customer'] == 'John Doe'
-        assert result['total'] == 35.0
-        assert result['item_count'] == 2
+        assert result["order_id"] == "123"
+        assert result["customer"] == "John Doe"
+        assert result["total"] == 35.0
+        assert result["item_count"] == 2
 
 
 class TestSignaturePreservation:
@@ -17123,20 +17407,20 @@ class TestSignaturePreservation:
         """Test that parameter names match."""
 
         def original(name: str, age: int, email: str = None) -> dict:
-            return {'name': name, 'age': age, 'email': email}
+            return {"name": name, "age": age, "email": email}
 
         app = mk_app([original])
         client = TestClient(app)
 
         # In Phase 3, we'll auto-generate this with proper signature
         # For now, we just verify the concept works
-        client_func = make_client_function(app, 'original', client)
+        client_func = make_client_function(app, "original", client)
 
         # Should work with same parameter names
         result = client_func(name="Alice", age=30, email="alice@example.com")
-        assert result['name'] == 'Alice'
-        assert result['age'] == 30
-        assert result['email'] == 'alice@example.com'
+        assert result["name"] == "Alice"
+        assert result["age"] == 30
+        assert result["email"] == "alice@example.com"
 
     def test_defaults_work(self):
         """Test that default values work in client."""
@@ -17146,7 +17430,7 @@ class TestSignaturePreservation:
 
         app = mk_app([original])
         client = TestClient(app)
-        client_func = make_client_function(app, 'original', client)
+        client_func = make_client_function(app, "original", client)
 
         # With all defaults
         result = client_func(x=5)
@@ -17169,33 +17453,23 @@ class TestMultipleTransformations:
 
         def search(
             category: str,  # Will be path param
-            query: str,     # Will be query param
-            limit: int = 10  # Will be query param
+            query: str,  # Will be query param
+            limit: int = 10,  # Will be query param
         ) -> list:
             """Search in a category."""
             return [
-                {
-                    'category': category,
-                    'query': query,
-                    'id': i,
-                    'name': f'Result {i}'
-                }
+                {"category": category, "query": query, "id": i, "name": f"Result {i}"}
                 for i in range(limit)
             ]
 
-        app = mk_app({
-            search: {
-                'path': '/search/{category}',
-                'methods': ['GET']
-            }
-        })
+        app = mk_app({search: {"path": "/search/{category}", "methods": ["GET"]}})
         client = TestClient(app)
-        client_func = make_client_function(app, 'search', client)
+        client_func = make_client_function(app, "search", client)
 
-        result = client_func(category='books', query='python', limit=3)
+        result = client_func(category="books", query="python", limit=3)
         assert len(result) == 3
-        assert all(r['category'] == 'books' for r in result)
-        assert all(r['query'] == 'python' for r in result)
+        assert all(r["category"] == "books" for r in result)
+        assert all(r["query"] == "python" for r in result)
 
     def test_type_conversion_chain(self):
         """Test multiple type conversions in a chain."""
@@ -17206,37 +17480,37 @@ class TestMultipleTransformations:
                 self.celsius = celsius
 
             def to_dict(self):
-                return {'celsius': self.celsius}
+                return {"celsius": self.celsius}
 
             @classmethod
             def from_dict(cls, data):
-                return cls(data['celsius'])
+                return cls(data["celsius"])
 
         def celsius_to_fahrenheit(temp: Temperature) -> float:
             """Convert temperature to Fahrenheit."""
-            return temp.celsius * 9/5 + 32
+            return temp.celsius * 9 / 5 + 32
 
         def fahrenheit_to_celsius(fahrenheit: float) -> Temperature:
             """Convert Fahrenheit to temperature object."""
-            celsius = (fahrenheit - 32) * 5/9
+            celsius = (fahrenheit - 32) * 5 / 9
             return Temperature(celsius)
 
         app = mk_app([celsius_to_fahrenheit, fahrenheit_to_celsius])
         client = TestClient(app)
 
         # Forward conversion
-        client_c2f = make_client_function(app, 'celsius_to_fahrenheit', client)
-        result = client_c2f(temp={'celsius': 0.0})
+        client_c2f = make_client_function(app, "celsius_to_fahrenheit", client)
+        result = client_c2f(temp={"celsius": 0.0})
         assert result == 32.0
 
         # Reverse conversion
-        client_f2c = make_client_function(app, 'fahrenheit_to_celsius', client)
+        client_f2c = make_client_function(app, "fahrenheit_to_celsius", client)
         result = client_f2c(fahrenheit=32.0)
-        assert result['celsius'] == 0.0
+        assert result["celsius"] == 0.0
 
 
-if __name__ == '__main__':
-    pytest.main([__file__, '-v'])
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])
 ```
 
 ## qh/tests/test_service_running.py
@@ -17260,13 +17534,13 @@ def test_service_running_with_app():
 
     with service_running(app=app, port=8101) as info:
         assert isinstance(info, ServiceInfo)
-        assert info.url == 'http://127.0.0.1:8101'
+        assert info.url == "http://127.0.0.1:8101"
         assert not info.was_already_running
         assert info.thread is not None
         assert info.app is app
 
         # Test the service works
-        response = requests.post(f'{info.url}/add', json={'x': 10, 'y': 20})
+        response = requests.post(f"{info.url}/add", json={"x": 10, "y": 20})
         assert response.status_code == 200
         assert response.json() == 30
 
@@ -17274,14 +17548,14 @@ def test_service_running_with_app():
 def test_service_running_already_running():
     """Test service_running with an already-running external service."""
     # Using GitHub API as a reliably running external service
-    with service_running(url='https://api.github.com') as info:
-        assert info.url == 'https://api.github.com'
+    with service_running(url="https://api.github.com") as info:
+        assert info.url == "https://api.github.com"
         assert info.was_already_running
         assert info.thread is None
         assert info.app is None
 
         # Verify service is accessible
-        response = requests.get(f'{info.url}/users/octocat')
+        response = requests.get(f"{info.url}/users/octocat")
         assert response.status_code == 200
 
 
@@ -17295,14 +17569,14 @@ def test_service_running_validation():
     # Multiple arguments provided
     app = mk_app([add])
     with pytest.raises(ValueError, match="Cannot provide multiple"):
-        with service_running(app=app, url='http://localhost:8000'):
+        with service_running(app=app, url="http://localhost:8000"):
             pass
 
 
 def test_service_running_url_not_running():
     """Test that service_running fails when URL is not running and no launcher."""
     with pytest.raises(RuntimeError, match="Service not running"):
-        with service_running(url='http://localhost:9999'):
+        with service_running(url="http://localhost:9999"):
             pass
 
 
@@ -17312,10 +17586,10 @@ def test_service_info_return_value():
 
     with service_running(app=app, port=8102) as info:
         # Check all attributes exist and have correct types
-        assert hasattr(info, 'url')
-        assert hasattr(info, 'was_already_running')
-        assert hasattr(info, 'thread')
-        assert hasattr(info, 'app')
+        assert hasattr(info, "url")
+        assert hasattr(info, "was_already_running")
+        assert hasattr(info, "thread")
+        assert hasattr(info, "app")
 
         assert isinstance(info.url, str)
         assert isinstance(info.was_already_running, bool)
@@ -17335,7 +17609,7 @@ from qh.stores_qh import add_store_access, StoreValue, DEFAULT_METHODS
 
 def test_add_store_access_basic():
     """Test basic functionality of add_store_access."""
-    mock_store = {'key1': 'value1', 'key2': 'value2'}
+    mock_store = {"key1": "value1", "key2": "value2"}
 
     def mock_get_obj(user_id: str):
         return mock_store if user_id == "test_user" else None
@@ -17346,7 +17620,7 @@ def test_add_store_access_basic():
     # Test listing keys
     response = client.get("/users/test_user/store")
     assert response.status_code == 200
-    assert sorted(response.json()) == sorted(['key1', 'key2'])
+    assert sorted(response.json()) == sorted(["key1", "key2"])
 
     # Test getting an item
     response = client.get("/users/test_user/store/key1")
@@ -17356,7 +17630,7 @@ def test_add_store_access_basic():
 
 def test_add_store_access_write_delete():
     """Test write and delete operations with add_store_access."""
-    mock_store = {'key1': 'value1', 'key2': 'value2'}
+    mock_store = {"key1": "value1", "key2": "value2"}
 
     def mock_get_obj(user_id: str):
         return mock_store
@@ -17378,23 +17652,23 @@ def test_add_store_access_write_delete():
     response = client.put("/users/test_user/store/key3", json={"value": "value3"})
     assert response.status_code == 200
     assert response.json()["message"] == "Item set successfully"
-    assert mock_store['key3'] == "value3"
+    assert mock_store["key3"] == "value3"
 
     # Test update item
     response = client.put("/users/test_user/store/key1", json={"value": "updated"})
     assert response.status_code == 200
-    assert mock_store['key1'] == "updated"
+    assert mock_store["key1"] == "updated"
 
     # Test delete item
     response = client.delete("/users/test_user/store/key2")
     assert response.status_code == 200
     assert response.json()["message"] == "Item deleted successfully"
-    assert 'key2' not in mock_store
+    assert "key2" not in mock_store
 
 
 def test_add_store_access_custom_methods():
     """Test add_store_access with custom method configurations."""
-    mock_store = {'key1': 'value1', 'key2': 'value2'}
+    mock_store = {"key1": "value1", "key2": "value2"}
 
     def mock_get_obj(user_id: str):
         return mock_store
@@ -17421,7 +17695,7 @@ def test_add_store_access_custom_methods():
     # Test custom paths
     response = client.get("/api/test_user/all_keys")
     assert response.status_code == 200
-    assert sorted(response.json()) == sorted(['key1', 'key2'])
+    assert sorted(response.json()) == sorted(["key1", "key2"])
 
     response = client.get("/api/test_user/get/key1")
     assert response.status_code == 200
@@ -17430,7 +17704,7 @@ def test_add_store_access_custom_methods():
 
 def test_add_store_access_error_handling():
     """Test error handling in add_store_access."""
-    mock_store = {'key1': 'value1', 'key2': 'value2'}
+    mock_store = {"key1": "value1", "key2": "value2"}
 
     def mock_get_obj(user_id: str):
         if user_id != "test_user":
@@ -17451,7 +17725,7 @@ def test_add_store_access_error_handling():
 
 def test_add_store_access_with_existing_app():
     """Test adding store access to an existing FastAPI app."""
-    mock_store = {'key1': 'value1'}
+    mock_store = {"key1": "value1"}
 
     def mock_get_obj(user_id: str):
         return mock_store
@@ -17481,7 +17755,7 @@ def test_add_store_access_with_existing_app():
 
 def test_contains_and_len_methods():
     """Test __contains__ and __len__ methods in add_store_access."""
-    mock_store = {'key1': 'value1', 'key2': 'value2'}
+    mock_store = {"key1": "value1", "key2": "value2"}
 
     def mock_get_obj(user_id: str):
         return mock_store
@@ -17536,7 +17810,7 @@ Tests for the stores_qh module.
 
 def test_add_mall_access_with_none_app():
     """Test that add_mall_access returns a FastAPI instance with default settings when app=None."""
-    mock_mall = {'preferences': {'theme': 'dark'}, 'cart': {'item1': 2}}
+    mock_mall = {"preferences": {"theme": "dark"}, "cart": {"item1": 2}}
 
     def mock_get_mall(user_id: str):
         return mock_mall if user_id == "test_user" else None
@@ -17553,7 +17827,7 @@ def test_add_mall_access_with_none_app():
 
 def test_add_mall_access_with_string_app():
     """Test that add_mall_access creates an app with the provided title when app is a string."""
-    mock_mall = {'preferences': {'theme': 'dark'}, 'cart': {'item1': 2}}
+    mock_mall = {"preferences": {"theme": "dark"}, "cart": {"item1": 2}}
 
     def mock_get_mall(user_id: str):
         return mock_mall
@@ -17565,7 +17839,7 @@ def test_add_mall_access_with_string_app():
 
 def test_add_mall_access_with_dict_app():
     """Test that add_mall_access creates an app with the provided kwargs when app is a dict."""
-    mock_mall = {'preferences': {'theme': 'dark'}, 'cart': {'item1': 2}}
+    mock_mall = {"preferences": {"theme": "dark"}, "cart": {"item1": 2}}
 
     def mock_get_mall(user_id: str):
         return mock_mall
@@ -17584,7 +17858,7 @@ def test_add_mall_access_with_dict_app():
 
 def test_add_mall_access_with_existing_app():
     """Test that add_mall_access adds endpoints to an existing FastAPI app."""
-    mock_mall = {'preferences': {'theme': 'dark'}, 'cart': {'item1': 2}}
+    mock_mall = {"preferences": {"theme": "dark"}, "cart": {"item1": 2}}
 
     def mock_get_mall(user_id: str):
         return mock_mall
@@ -17616,8 +17890,8 @@ def test_add_mall_access_with_existing_app():
 def test_read_operations():
     """Test the GET endpoints for reading mall data."""
     mock_mall = {
-        'preferences': {'theme': 'dark', 'language': 'en'},
-        'cart': {'item1': 2, 'item2': 1},
+        "preferences": {"theme": "dark", "language": "en"},
+        "cart": {"item1": 2, "item2": 1},
     }
 
     def mock_get_mall(user_id: str):
@@ -17629,12 +17903,12 @@ def test_read_operations():
     # Test list_mall_keys
     response = client.get("/users/test_user/mall")
     assert response.status_code == 200
-    assert sorted(response.json()) == sorted(['preferences', 'cart'])
+    assert sorted(response.json()) == sorted(["preferences", "cart"])
 
     # Test list_store_keys
     response = client.get("/users/test_user/mall/preferences")
     assert response.status_code == 200
-    assert sorted(response.json()) == sorted(['theme', 'language'])
+    assert sorted(response.json()) == sorted(["theme", "language"])
 
     # Test get_store_item
     response = client.get("/users/test_user/mall/preferences/theme")
@@ -17644,7 +17918,7 @@ def test_read_operations():
 
 def test_write_operations():
     """Test the PUT endpoint for updating mall data."""
-    mock_mall = {'preferences': {'theme': 'dark'}}
+    mock_mall = {"preferences": {"theme": "dark"}}
 
     def mock_get_mall(user_id: str):
         return mock_mall
@@ -17658,12 +17932,12 @@ def test_write_operations():
     )
     assert response.status_code == 200
     assert response.json()["message"] == "Item set successfully"
-    assert mock_mall['preferences']['theme'] == "light"
+    assert mock_mall["preferences"]["theme"] == "light"
 
 
 def test_delete_operations():
     """Test the DELETE endpoint for removing mall data."""
-    mock_mall = {'preferences': {'theme': 'dark', 'language': 'en'}}
+    mock_mall = {"preferences": {"theme": "dark", "language": "en"}}
 
     def mock_get_mall(user_id: str):
         return mock_mall
@@ -17675,14 +17949,14 @@ def test_delete_operations():
     response = client.delete("/users/test_user/mall/preferences/language")
     assert response.status_code == 200
     assert response.json()["message"] == "Item deleted successfully"
-    assert 'language' not in mock_mall['preferences']
+    assert "language" not in mock_mall["preferences"]
 
 
 def test_write_disabled():
     """Test that write endpoint is not available when write=False."""
 
     def mock_get_mall(user_id: str):
-        return {'preferences': {'theme': 'dark'}}
+        return {"preferences": {"theme": "dark"}}
 
     app = add_mall_access(mock_get_mall, write=False)
     client = TestClient(app)
@@ -17698,7 +17972,7 @@ def test_delete_disabled():
     """Test that delete endpoint is not available when delete=False."""
 
     def mock_get_mall(user_id: str):
-        return {'preferences': {'theme': 'dark'}}
+        return {"preferences": {"theme": "dark"}}
 
     app = add_mall_access(mock_get_mall, delete=False)
     client = TestClient(app)
@@ -17710,7 +17984,7 @@ def test_delete_disabled():
 
 def test_both_write_and_delete_enabled():
     """Test that both write and delete endpoints can be enabled independently."""
-    mock_mall = {'preferences': {'theme': 'dark', 'language': 'en'}}
+    mock_mall = {"preferences": {"theme": "dark", "language": "en"}}
 
     def mock_get_mall(user_id: str):
         return mock_mall
@@ -17729,10 +18003,9 @@ def test_both_write_and_delete_enabled():
     assert response.status_code == 200
 
 
-
 def test_error_handling():
     """Test error conditions such as non-existent user, store, or item."""
-    mock_mall = {'preferences': {'theme': 'dark'}}
+    mock_mall = {"preferences": {"theme": "dark"}}
 
     def mock_get_mall(user_id: str):
         return mock_mall if user_id == "test_user" else None
@@ -17782,7 +18055,7 @@ import inspect
 from qh.rules import TransformSpec, HttpLocation
 
 
-T = TypeVar('T')
+T = TypeVar("T")
 
 
 @dataclass
@@ -17879,7 +18152,9 @@ class TypeRegistry:
         # Check type hierarchy
         for registered_type, handler in self.handlers.items():
             try:
-                if isinstance(python_type, type) and issubclass(python_type, registered_type):
+                if isinstance(python_type, type) and issubclass(
+                    python_type, registered_type
+                ):
                     return handler
             except TypeError:
                 # Not a class
@@ -17992,7 +18267,7 @@ try:
 
     def dataframe_to_json(df: pd.DataFrame) -> Any:
         """Convert DataFrame to JSON-compatible format."""
-        return df.to_dict(orient='records')
+        return df.to_dict(orient="records")
 
     def dataframe_from_json(data: Any) -> pd.DataFrame:
         """Convert JSON data to DataFrame."""
@@ -18072,21 +18347,25 @@ def register_json_type(
 
         # Auto-detect serialization methods if not provided
         if _to_json is None:
-            if hasattr(cls_to_register, 'to_dict'):
+            if hasattr(cls_to_register, "to_dict"):
                 _to_json = lambda obj: obj.to_dict()
-            elif hasattr(cls_to_register, '__dict__'):
+            elif hasattr(cls_to_register, "__dict__"):
                 _to_json = lambda obj: obj.__dict__
             else:
-                raise ValueError(f"Cannot auto-detect serialization for {cls_to_register}")
+                raise ValueError(
+                    f"Cannot auto-detect serialization for {cls_to_register}"
+                )
 
         if _from_json is None:
-            if hasattr(cls_to_register, 'from_dict'):
+            if hasattr(cls_to_register, "from_dict"):
                 _from_json = cls_to_register.from_dict
-            elif hasattr(cls_to_register, '__init__'):
+            elif hasattr(cls_to_register, "__init__"):
                 # Try to call constructor with dict unpacking
                 _from_json = lambda data: cls_to_register(**data)
             else:
-                raise ValueError(f"Cannot auto-detect deserialization for {cls_to_register}")
+                raise ValueError(
+                    f"Cannot auto-detect deserialization for {cls_to_register}"
+                )
 
         # Register the type
         register_type(

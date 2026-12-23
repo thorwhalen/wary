@@ -25,17 +25,21 @@ def json_api(func: Callable) -> Callable:
             # If result is a tuple (data, status_code), handle it
             if isinstance(result, tuple):
                 data, status_code = result
-                return json.dumps(data), status_code, {'Content-Type': 'application/json'}
+                return (
+                    json.dumps(data),
+                    status_code,
+                    {"Content-Type": "application/json"},
+                )
             else:
-                return json.dumps(result), 200, {'Content-Type': 'application/json'}
+                return json.dumps(result), 200, {"Content-Type": "application/json"}
         except Exception as e:
-            error_response = {'error': str(e), 'type': type(e).__name__}
-            return json.dumps(error_response), 500, {'Content-Type': 'application/json'}
+            error_response = {"error": str(e), "type": type(e).__name__}
+            return json.dumps(error_response), 500, {"Content-Type": "application/json"}
 
     return wrapper
 
 
-def require_auth(api_key_header: str = 'Authorization'):
+def require_auth(api_key_header: str = "Authorization"):
     """Decorator to require API key authentication.
 
     Args:
@@ -73,10 +77,10 @@ class SimpleAPI:
     def route(self, path: str, methods: list[str] = None):
         """Register a route."""
         if methods is None:
-            methods = ['GET']
+            methods = ["GET"]
 
         def decorator(func: Callable) -> Callable:
-            self.routes[path] = {'handler': func, 'methods': methods}
+            self.routes[path] = {"handler": func, "methods": methods}
             return func
 
         return decorator
@@ -84,12 +88,14 @@ class SimpleAPI:
     def get_handler(self, path: str, method: str) -> Optional[Callable]:
         """Get handler for a path and method."""
         route = self.routes.get(path)
-        if route and method in route['methods']:
-            return route['handler']
+        if route and method in route["methods"]:
+            return route["handler"]
         return None
 
 
-def create_flask_from_functions(functions: dict[str, Callable], base_path: str = '/api'):
+def create_flask_from_functions(
+    functions: dict[str, Callable], base_path: str = "/api"
+):
     """Create a Flask app from a dictionary of functions.
 
     Args:
@@ -106,12 +112,12 @@ def create_flask_from_functions(functions: dict[str, Callable], base_path: str =
     for path, handler in functions.items():
         full_path = f"{base_path}/{path.lstrip('/')}"
 
-        @app.route(full_path, methods=['GET', 'POST', 'PUT', 'DELETE'])
+        @app.route(full_path, methods=["GET", "POST", "PUT", "DELETE"])
         @wraps(handler)
         def route_handler(*args, **kwargs):
             try:
                 # Get request data
-                if request.method in ['POST', 'PUT']:
+                if request.method in ["POST", "PUT"]:
                     data = request.get_json()
                     kwargs.update(data or {})
 
@@ -128,7 +134,7 @@ def create_flask_from_functions(functions: dict[str, Callable], base_path: str =
                     return jsonify(result)
 
             except Exception as e:
-                return jsonify({'error': str(e), 'type': type(e).__name__}), 500
+                return jsonify({"error": str(e), "type": type(e).__name__}), 500
 
         # Store the handler with a unique name
         route_handler.__name__ = f"handler_{path.replace('/', '_')}"
@@ -136,7 +142,7 @@ def create_flask_from_functions(functions: dict[str, Callable], base_path: str =
     return app
 
 
-def auto_api(obj: Any, prefix: str = ''):
+def auto_api(obj: Any, prefix: str = ""):
     """Automatically create API endpoints from an object's methods.
 
     This inspects an object and creates REST endpoints for its methods.
@@ -152,11 +158,11 @@ def auto_api(obj: Any, prefix: str = ''):
 
     # Get all public methods
     for name in dir(obj):
-        if not name.startswith('_'):
+        if not name.startswith("_"):
             attr = getattr(obj, name)
             if callable(attr):
                 # Create endpoint path
-                path = f"{prefix}/{name}".replace('//', '/')
+                path = f"{prefix}/{name}".replace("//", "/")
                 endpoints[path] = attr
 
     return endpoints
