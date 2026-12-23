@@ -107,3 +107,11 @@ def test_ledger_persistence():
         ledger2 = ResultsLedger(store_path=tmpdir)
         retrieved = ledger2[result["test_id"]]
         assert retrieved["test_id"] == result["test_id"]
+
+
+def test_results_folder_is_created(tmp_path):
+    """The first result on a machine is saved like any other."""
+    ledger = ResultsLedger(store_path=str(tmp_path / "wary" / "results"))
+    assert len(ledger) == 0
+    ledger["a"] = {"test_id": "a"}
+    assert ledger["a"] == {"test_id": "a"}

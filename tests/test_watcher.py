@@ -61,3 +61,11 @@ def test_check_for_updates_with_change():
         old_ver, new_ver = updates["requests"]
         assert old_ver == "0.0.1"
         assert new_ver is not None
+
+
+def test_versions_folder_is_created(tmp_path):
+    """The first version seen on a machine is stored like any other."""
+    watcher = VersionWatcher(store_path=str(tmp_path / "wary" / "versions"))
+    assert watcher.get_stored_version("test-package") is None
+    watcher.update_stored_version("test-package", "1.0.0")
+    assert watcher.get_stored_version("test-package") == "1.0.0"

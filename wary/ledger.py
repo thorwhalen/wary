@@ -20,6 +20,8 @@ class ResultsLedger(MutableMapping):
 
             store_path = Path(appdirs.user_data_dir("wary")) / "results"
 
+        Path(store_path).mkdir(parents=True, exist_ok=True)
+
         from dol import Files
 
         self._store = Files(str(store_path))
