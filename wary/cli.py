@@ -64,7 +64,7 @@ def test(upstream, version):
     click.echo("\nResults:")
     for result in results:
         status_color = "green" if result["status"] == "pass" else "red"
-        click.secho(f"  {result['downstream']}: {result['status']}", fg=status_color)
+        click.secho(f"  {result['downstream_package']}: {result['status']}", fg=status_color)
 
 
 @cli.command()

@@ -48,7 +48,7 @@ jobs:
       - name: Run Tests
         uses: i2mint/wads/actions/run-tests@master
         with:
-          root-dir: ${{ env.PROJECT_NAME }}
+          root-dir: .  # the tests are beside the package
           exclude: examples,scrap
           coverage: true
           pytest-args: -v --tb=short
@@ -77,7 +77,7 @@ jobs:
       - name: Run Windows Tests
         uses: i2mint/wads/actions/windows-tests@master
         with:
-          root-dir: ${ env.PROJECT_NAME }
+          root-dir: .
           exclude: examples,scrap
           pytest-args: -v --tb=short
 

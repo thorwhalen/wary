@@ -21,6 +21,8 @@ class VersionWatcher:
 
             store_path = Path(appdirs.user_data_dir("wary")) / "versions"
 
+        Path(store_path).mkdir(parents=True, exist_ok=True)
+
         from dol import Files
 
         self._store = Files(str(store_path))
