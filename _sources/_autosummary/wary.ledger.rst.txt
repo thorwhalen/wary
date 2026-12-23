@@ -1,0 +1,12 @@
+wary.ledger
+===========
+
+.. automodule:: wary.ledger
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      ResultsLedger
+   

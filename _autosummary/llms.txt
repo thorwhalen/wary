@@ -1,0 +1,21 @@
+# wary
+
+> Dependency Monitoring
+
+## Pages in this subsection
+
+- [wary](wary.html.md): Wary - Dependency Monitoring and Testing Tool.
+- [wary.base](wary.base.html.md): Core data structures for wary dependency monitoring.
+- [wary.cli](wary.cli.html.md): Command-line interface for wary.
+- [wary.graph](wary.graph.html.md): Dependency graph management for wary.
+- [wary.ledger](wary.ledger.html.md): Test results ledger for wary.
+- [wary.my_qh](wary.my_qh.html.md): Extensions to qh for features we wish existed.
+- [wary.my_uf](wary.my_uf.html.md): Extensions to uf for features we wish existed.
+- [wary.orchestrator](wary.orchestrator.html.md): Test orchestration for wary.
+- [wary.stores](wary.stores.html.md): Alternative storage backends for wary.
+- [wary.util](wary.util.html.md): Utility functions for wary.
+- [wary.watcher](wary.watcher.html.md): Version watching and monitoring for wary.
+
+## Optional
+
+- [Top-level llms.txt](../llms.txt): Complete documentation index.

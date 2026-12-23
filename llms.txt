@@ -1,0 +1,28 @@
+# wary
+
+> Dependency Monitoring
+
+## Pages
+
+- [wary](index.html.md): Dependency Monitoring
+- [API reference](api.html.md): | wary | Wary - Dependency Monitoring and Testing Tool. |
+- [wary](_autosummary/wary.html.md): Wary - Dependency Monitoring and Testing Tool.
+- [wary.base](_autosummary/wary.base.html.md): Core data structures for wary dependency monitoring.
+- [wary.cli](_autosummary/wary.cli.html.md): Command-line interface for wary.
+- [wary.graph](_autosummary/wary.graph.html.md): Dependency graph management for wary.
+- [wary.ledger](_autosummary/wary.ledger.html.md): Test results ledger for wary.
+- [wary.my_qh](_autosummary/wary.my_qh.html.md): Extensions to qh for features we wish existed.
+- [wary.my_uf](_autosummary/wary.my_uf.html.md): Extensions to uf for features we wish existed.
+- [wary.orchestrator](_autosummary/wary.orchestrator.html.md): Test orchestration for wary.
+- [wary.stores](_autosummary/wary.stores.html.md): Alternative storage backends for wary.
+- [wary.util](_autosummary/wary.util.html.md): Utility functions for wary.
+- [wary.watcher](_autosummary/wary.watcher.html.md): Version watching and monitoring for wary.
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 23:52 UTC from commit 37036d2 on branch main, for wary 0....
+
+## Optional
+
+- [wary.md](wary.md): Complete documentation in a single file.
+
+## Build
+
+- [build_info.json](build_info.json): build provenance (commit, version, tool versions, whether the docs match the package)

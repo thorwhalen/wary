@@ -1,0 +1,16 @@
+wary.util
+=========
+
+.. automodule:: wary.util
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      format_test_result
+      get_package_info
+      load_config
+      parse_version_constraint
+      save_config
+   

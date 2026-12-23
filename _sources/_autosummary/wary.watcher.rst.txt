@@ -1,0 +1,12 @@
+wary.watcher
+============
+
+.. automodule:: wary.watcher
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      VersionWatcher
+   

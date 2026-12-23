@@ -1,0 +1,14 @@
+wary.base
+=========
+
+.. automodule:: wary.base
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      DependencyEdge
+      PackageVersion
+      TestResult
+   

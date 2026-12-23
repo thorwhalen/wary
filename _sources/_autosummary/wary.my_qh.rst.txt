@@ -1,0 +1,21 @@
+wary.my\_qh
+===========
+
+.. automodule:: wary.my_qh
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      auto_api
+      create_flask_from_functions
+      json_api
+      require_auth
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      SimpleAPI
+   

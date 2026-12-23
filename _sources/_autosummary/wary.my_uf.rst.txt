@@ -1,0 +1,24 @@
+wary.my\_uf
+===========
+
+.. automodule:: wary.my_uf
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      make_badge
+      make_card
+      make_stats
+      make_table
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Component
+      ComponentType
+      Page
+      SimpleApp
+   

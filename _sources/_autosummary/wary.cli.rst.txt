@@ -1,0 +1,6 @@
+wary.cli
+========
+
+.. automodule:: wary.cli
+
+   

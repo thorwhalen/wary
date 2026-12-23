@@ -1,0 +1,50 @@
+﻿wary
+====
+
+.. automodule:: wary
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      build_graph_from_librariesio
+      build_graph_from_pipdeptree
+      load_config
+      save_config
+      get_package_info
+      format_test_result
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      PackageVersion
+      DependencyEdge
+      TestResult
+      DependencyGraph
+      VersionWatcher
+      TestOrchestrator
+      ResultsLedger
+      PostgresDependencyGraph
+      PostgresResultsLedger
+   
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :recursive:
+
+   api
+   base
+   cli
+   graph
+   ledger
+   my_qh
+   my_uf
+   orchestrator
+   server
+   stores
+   ui
+   util
+   watcher

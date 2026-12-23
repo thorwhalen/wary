@@ -1,0 +1,19 @@
+wary.graph
+==========
+
+.. automodule:: wary.graph
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      build_graph_from_librariesio
+      build_graph_from_pipdeptree
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      DependencyGraph
+   

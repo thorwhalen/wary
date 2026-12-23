@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "built_at": "2026-12-23T23:52:29Z",
+  "package": {
+    "name": "wary",
+    "version": "0.0.4",
+    "display_name": "wary",
+    "source": "pyproject.toml"
+  },
+  "git": {
+    "available": true,
+    "commit": "37036d23c238100ff80a4d7e513e89d1dcfe463e",
+    "short_commit": "37036d2",
+    "branch": "main",
+    "tags": [
+      "0.0.4"
+    ],
+    "dirty": false,
+    "remote_url": "https://github.com/thorwhalen/wary",
+    "commit_url": "https://github.com/thorwhalen/wary/commit/37036d23c238100ff80a4d7e513e89d1dcfe463e",
+    "error": null
+  },
+  "ci": {
+    "provider": "github",
+    "repository": "thorwhalen/wary",
+    "sha": "2d7b967da2972590c4451e98e13091e20eb69bce",
+    "sha_in_history": true,
+    "ref": "refs/heads/main",
+    "ref_name": "main",
+    "run_id": "51467299963",
+    "run_url": "https://github.com/thorwhalen/wary/actions/runs/51467299963",
+    "server_url": "https://github.com"
+  },
+  "tools": {
+    "epythet": "0.2.32",
+    "sphinx": "9.1.1",
+    "docutils": "0.22.4",
+    "python": "3.12.16"
+  },
+  "config": {
+    "theme": "auto",
+    "html_theme": "shibuya",
+    "accent": "#20691f",
+    "mode": "auto",
+    "api_generator": "autosummary",
+    "ignore": [
+      "tests/",
+      "scrap/",
+      "examples/"
+    ],
+    "agent_outputs": true,
+    "aggregates": [
+      "md"
+    ],
+    "ai_artifacts": true,
+    "provenance": true,
+    "docs_dir": "docsrc"
+  },
+  "site": {
+    "modules_documented": 11,
+    "objects_documented": 86
+  },
+  "pypi": {
+    "checked": true,
+    "latest": "0.0.3",
+    "relation": "ahead",
+    "error": null
+  },
+  "reproduce": "git clone https://github.com/thorwhalen/wary && cd wary\ngit checkout 37036d23c238100ff80a4d7e513e89d1dcfe463e\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "warnings": [],
+  "alignment": {
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.4) is ahead of the latest release on PyPI (0.0.3): these docs describe unreleased code."
+    ]
+  }
+}
